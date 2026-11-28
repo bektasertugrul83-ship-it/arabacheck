@@ -28,6 +28,11 @@ public class MainActivity extends Activity {
     private static final int PICK_IMAGES = 41;
     public static final String EXTRA_LISTING_TEXT = "listing_text";
     public static final String EXTRA_LISTING_URL = "listing_url";
+    /** Baloncuğun yakaladığı ekranlar (uygulamanın kendi önbelleğindeki dosya yolları). */
+    public static final String EXTRA_CAPTURES = "captures";
+    private static final int REQ_PROJ = 42;
+    private String bubbleUrl = null;
+    private boolean awaitingOverlay = false;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private boolean pageReady = false;
@@ -59,6 +64,20 @@ public class MainActivity extends Activity {
         public void openBrowser(String url, boolean auto) {
             if (isRelease()) return;
             runOnUiThread(() -> openListingBrowser(url, auto));
+        }
+
+        /** ArabaCheck baloncuğunu başlat (izinler → ekran yakalama onayı → ilan uygulaması). */
+        @JavascriptInterface
+        public void startBubble(String url) {
+            runOnUiThread(() -> beginBubble(url));
+        }
+
+        @JavascriptInterface
+        public boolean bubbleRunning() { return BubbleService.running; }
+
+        @JavascriptInterface
+        public void stopBubble() {
+            runOnUiThread(() -> startService(new Intent(MainActivity.this, BubbleService.class).setAction(BubbleService.ACTION_STOP)));
         }
 
         /** Rapor özetini Android paylaşım menüsüyle gönder (WhatsApp, SMS…). */
@@ -239,6 +258,14 @@ public class MainActivity extends Activity {
             runInPage("acReceiveListing(" + org.json.JSONObject.quote(listing) + "," + org.json.JSONObject.quote(u == null ? "" : u) + ")");
             return;
         }
+        java.util.ArrayList<String> caps = in.getStringArrayListExtra(EXTRA_CAPTURES);
+        if (caps != null) {
+            in.removeExtra(EXTRA_CAPTURES);
+            sharedUris.clear();
+            for (String f : caps) if (sharedUris.size() < 6) sharedUris.add(Uri.fromFile(new java.io.File(f)));
+            if (!sharedUris.isEmpty()) runInPage("acReceiveImages(" + sharedUris.size() + ")");
+            return;
+        }
         String action = in.getAction();
         String type = in.getType();
         if (Intent.ACTION_SEND.equals(action) && type != null && type.startsWith("text/")) {
@@ -273,6 +300,64 @@ public class MainActivity extends Activity {
     }
 
     private boolean isRelease() { return "release".equals(edition); }
+
+    // ---------- ArabaCheck baloncuğu ----------
+    private void beginBubble(String url) {
+        bubbleUrl = (url == null || url.trim().isEmpty()) ? null : url.trim();
+        if (BubbleService.running) { openListingApp(); return; }
+        if (android.os.Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) {
+            new android.app.AlertDialog.Builder(this)
+                    .setTitle("Baloncuk için izin")
+                    .setMessage("Baloncuğun ilan uygulamasının üzerinde görünmesi için \"Diğer uygulamaların üzerinde göster\" iznini açın, sonra geri dönün.")
+                    .setPositiveButton("İzni aç", (d, w) -> {
+                        awaitingOverlay = true;
+                        try {
+                            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
+                        } catch (ActivityNotFoundException e) {
+                            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION));
+                        }
+                    })
+                    .setNegativeButton("Vazgeç", null)
+                    .show();
+            return;
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 43);
+        }
+        android.media.projection.MediaProjectionManager mpm = (android.media.projection.MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+        try {
+            startActivityForResult(mpm.createScreenCaptureIntent(), REQ_PROJ);
+        } catch (Exception e) {
+            android.widget.Toast.makeText(this, "Bu cihaz ekran yakalamayı desteklemiyor.", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (awaitingOverlay) {
+            awaitingOverlay = false;
+            if (android.os.Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(this)) beginBubble(bubbleUrl);
+            else android.widget.Toast.makeText(this, "İzin verilmedi; baloncuk açılamadı.", android.widget.Toast.LENGTH_LONG).show();
+        }
+        if (pageReady) web.evaluateJavascript("window.acBubbleState&&acBubbleState(" + BubbleService.running + ")", null);
+    }
+
+    /** İlanı (varsa) sahibinden uygulamasında, yoksa uygulamanın kendisini ya da siteyi aç. */
+    private void openListingApp() {
+        Intent i = null;
+        if (bubbleUrl != null && bubbleUrl.startsWith("http")) {
+            i = new Intent(Intent.ACTION_VIEW, Uri.parse(bubbleUrl));
+            if (LinkResolver.isListingSite(bubbleUrl) && bubbleUrl.contains("sahibinden")) {
+                Intent app = new Intent(i).setPackage("com.sahibinden");
+                if (app.resolveActivity(getPackageManager()) != null) i = app;
+            }
+        }
+        if (i == null) i = getPackageManager().getLaunchIntentForPackage("com.sahibinden");
+        if (i == null) i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.sahibinden.com/kategori/otomobil"));
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); } catch (ActivityNotFoundException ignored) { }
+    }
 
     private void runInPage(String js) {
         if (pageReady) web.evaluateJavascript(js, null);
@@ -320,6 +405,17 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode == REQ_PROJ) {
+            if (resultCode == RESULT_OK && data != null) {
+                Intent svc = new Intent(this, BubbleService.class).setAction(BubbleService.ACTION_START)
+                        .putExtra(BubbleService.EXTRA_CODE, resultCode).putExtra(BubbleService.EXTRA_DATA, data);
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(svc); else startService(svc);
+                web.postDelayed(this::openListingApp, 500);
+            } else {
+                android.widget.Toast.makeText(this, "Ekran yakalama onayı verilmedi.", android.widget.Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
         if (requestCode != PICK_IMAGES || fileCallback == null) {
             super.onActivityResult(requestCode, resultCode, data);
             return;

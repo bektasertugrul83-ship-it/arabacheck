@@ -26,6 +26,13 @@ Ekran görüntüleri Claude (Anthropic) ile okunabilir: marka, model, fiyat, km,
 
 **Not:** Anahtarı uygulamanın içine gömüp dağıtmayın. Uygulamayı herkese açacaksanız anahtarı tutan küçük bir sunucu (proxy) kullanın.
 
+## ArabaCheck baloncuğu (Android)
+
+"Baloncuğu başlat" ile ilan uygulamasının (ör. sahibinden) üzerinde küçük bir ArabaCheck düğmesi açılır.
+Baloncuğa dokununca o anki ekran kullanıcının onayladığı Android ekran yakalama ile alınır (ekran görüntüsü almakla aynı;
+siteye hiçbir istek gönderilmez), "Analiz et" ile ArabaCheck'e aktarılır ve rapor açılır. Uzun basma veya bildirimdeki
+"Kapat" baloncuğu kapatır. İlk kullanımda "Diğer uygulamaların üzerinde göster" izni ve ekran yakalama onayı istenir.
+
 ## Sürümler: kişisel ve yayın
 
 | | Kişisel (`com.arabacheck.app`) | Yayın / mağaza (`com.arabacheck.android`) |

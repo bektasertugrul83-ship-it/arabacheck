@@ -350,6 +350,18 @@ html.app .fill-note.show{display:block}
 .rd-chips span.w{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
 .rd-go{width:100%;justify-content:center;height:56px;font-size:16.5px}
 .rd-edit{display:block;width:100%;margin-top:8px;padding:12px;font-size:14px;font-weight:700;color:var(--n700)}
+.bub-card{margin:0 0 16px;padding:18px;border-radius:20px;background:linear-gradient(135deg,#0E2357,#081530);color:#fff;box-shadow:0 10px 30px rgba(8,21,48,.25)}
+.bub-top{display:flex;gap:14px;align-items:flex-start}
+.bub-top b{display:block;font-size:17px;margin-bottom:3px}
+.bub-top span{font-size:13.5px;color:#B7C4E3;line-height:1.45}
+.bub-ic{flex:none;width:46px;height:46px;border-radius:50%;background:#16B07A;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(22,176,122,.18)}
+.bub-steps{margin:14px 0 14px;padding-left:20px;font-size:13.5px;line-height:1.55;color:#DCE4F5}
+.bub-steps b{color:#fff}
+.bub-foot{display:flex;gap:10px}
+.bub-go{flex:1;justify-content:center;height:52px;background:#fff!important;color:#081530!important}
+.bub-stop{padding:0 18px;border-radius:14px;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:700}
+.bub-note{display:block;margin-top:10px;font-size:12px;color:#8FA0C7;line-height:1.4}
+.sv-alt{display:block;margin:10px auto 0;padding:8px 12px;font-size:13.5px;font-weight:700;color:#B7C4E3;text-decoration:underline}
 .legal{max-width:860px;margin:10px auto 0;padding:0 4px;text-align:center;font-size:12.5px;color:var(--ink3)}
 .legal p{margin:6px 0}
 .legal a{color:var(--ink2);font-weight:700}
@@ -662,6 +674,16 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
           <button class="btn-w" id="btn-link">Linkten doldur</button>
         </div>
         <div class="link-hint" id="link-hint">Linkteki marka, model ve yıl bilgisi otomatik algılanır — kalan bilgileri aşağıdan tamamlayın.</div>
+
+        <div class="bub-card hidden" id="bub-card">
+          <div class="bub-top">
+            <div class="bub-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></svg></div>
+            <div><b>ArabaCheck baloncuğu</b><span>sahibinden'de ilana bakarken tek dokunuşla okuyun — ekran görüntüsü almanıza gerek yok.</span></div>
+          </div>
+          <ol class="bub-steps"><li><b>Baloncuğu başlat</b>'a basın, izinleri onaylayın</li><li>sahibinden'de ilanı açın, <b>baloncuğa dokunun</b> (gerekirse kaydırıp bir daha)</li><li><b>Analiz et</b>'e basın — rapor kendiliğinden açılır</li></ol>
+          <div class="bub-foot"><button type="button" class="btn-main bub-go" id="bub-go">Baloncuğu başlat</button><button type="button" class="bub-stop hidden" id="bub-stop">Kapat</button></div>
+          <small class="bub-note">Ekran yalnızca baloncuğa dokunduğunuz anda ve cihazınızda yakalanır. Uzun basınca baloncuk kapanır.</small>
+        </div>
 
         <div class="paste-box" id="paste-box">
           <div class="pb-head">
@@ -1031,6 +1053,7 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
     <div class="sv-chip" id="sv-chip"></div>
     <div class="sv-steps" id="sv-steps"></div>
     <div class="sv-btns"><button type="button" class="sv-ghost" id="sv-close">Vazgeç</button><button type="button" class="sv-main hidden" id="sv-act"></button></div>
+    <button type="button" class="sv-alt hidden" id="sv-alt">Ekran görüntüsü seç</button>
     <p class="sv-foot">Okuma yalnızca bu ilan için ve cihazınızda yapılır.</p>
   </div>
 </div>
@@ -1799,13 +1822,27 @@ document.addEventListener("paste", e => {
 $("#paste-box").addEventListener("dragover", e => { if ([...e.dataTransfer.items].some(x => x.kind === "file")) e.preventDefault(); });
 $("#paste-box").addEventListener("drop", e => { if (e.dataTransfer.files.length){ e.preventDefault(); fillFromImages(e.dataTransfer.files); } });
 
+/* ================= ARABACHECK BALONCUĞU (Android) ================= */
+const HAS_BUBBLE = !!(window.ArabaCheckApp && typeof ArabaCheckApp.startBubble === "function");
+function startBubble(url){ if (!HAS_BUBBLE) return; try { ArabaCheckApp.startBubble(url || ""); } catch {} }
+window.acBubbleState = function(on){
+  $("#bub-go").textContent = on ? "sahibinden'i aç" : "Baloncuğu başlat";
+  $("#bub-stop").classList.toggle("hidden", !on);
+};
+if (HAS_BUBBLE){
+  $("#bub-card").classList.remove("hidden");
+  $("#bub-go").addEventListener("click", () => startBubble($("#link").value.trim()));
+  $("#bub-stop").addEventListener("click", () => { try { ArabaCheckApp.stopBubble(); } catch {} acBubbleState(false); toast("Baloncuk kapatıldı"); });
+  try { acBubbleState(!!ArabaCheckApp.bubbleRunning()); } catch {}
+}
+
 /* ================= PAYLAŞIM EKRANI (her iki sürüm) ================= */
 const SV = {
   active: false,
   show(state, opt = {}){
     const o = $("#sovl"); o.classList.remove("hidden", "still"); SV.active = true;
     $("#sv-chip").textContent = opt.chip || "";
-    $("#sv-act").classList.add("hidden"); $("#sv-close").textContent = "Vazgeç";
+    $("#sv-act").classList.add("hidden"); $("#sv-alt").classList.add("hidden"); $("#sv-close").textContent = "Vazgeç"; SV.url = opt.url || "";
     if (state === "link"){
       o.classList.add("still");
       $("#sv-title").textContent = "Link alındı";
@@ -1814,6 +1851,13 @@ const SV = {
         .map((t, i) => `<div class="sv-st num"><i>${i + 1}</i><span>${t}</span></div>`).join("");
       $("#sv-close").textContent = "Tamam";
       $("#sv-act").textContent = "Ekran görüntüsü seç"; $("#sv-act").classList.remove("hidden");
+      if (HAS_BUBBLE){
+        $("#sv-sub").textContent = (opt.found ? `${opt.found} ilanı. ` : "") + "Fiyat, km ve hasar bilgilerini ArabaCheck baloncuğuyla tek dokunuşla okuyun.";
+        $("#sv-steps").innerHTML = ["<b>Baloncukla oku</b>'ya basın — ilan sahibinden'de açılır", "Bilgilerin göründüğü yerde <b>baloncuğa dokunun</b>", "<b>Analiz et</b>'e basın — rapor kendiliğinden açılır"]
+          .map((t, i) => `<div class="sv-st num"><i>${i + 1}</i><span>${t}</span></div>`).join("");
+        $("#sv-close").textContent = "Vazgeç";
+        $("#sv-act").textContent = "Baloncukla oku"; $("#sv-alt").classList.remove("hidden");
+      }
       return;
     }
     $("#sv-title").textContent = "İlan okunuyor";
@@ -1830,7 +1874,12 @@ const SV = {
   hide(){ $("#sovl").classList.add("hidden"); SV.active = false; }
 };
 $("#sv-close").addEventListener("click", () => SV.hide());
-$("#sv-act").addEventListener("click", () => { SV.hide(); $("#ocr-file").click(); });
+$("#sv-act").addEventListener("click", () => {
+  const url = SV.url; SV.hide();
+  if (HAS_BUBBLE && $("#sv-act").textContent === "Baloncukla oku"){ startBubble(url); return; }
+  $("#ocr-file").click();
+});
+$("#sv-alt").addEventListener("click", () => { SV.hide(); $("#ocr-file").click(); });
 // Paylaşım sonrası: zorunlu bilgiler tamamsa formu beklemeden raporu aç; eksikse formda göster
 async function afterSharedFill(){
   if (!SV.active){ showForm(); return; }   // kullanıcı "Vazgeç" dedi: rapor açılmaz, form dolu kalır
@@ -1875,7 +1924,7 @@ window.acSharedLink = function(url, text){
   m.innerHTML = "Link alındı. Fiyat, km ve hasar bilgileri için ilanın ekran görüntüsünü alıp <b>Paylaş → ArabaCheck</b> ile gönderin.";
   let host = ""; try { host = new URL(url).hostname.replace(/^www\./, ""); } catch {}
   const found = [$("#brand").value, $("#model").value].filter(Boolean).join(" ");
-  SV.show("link", {chip: host, found});
+  SV.show("link", {chip: host, found, url});
 };
 // Tarayıcıdan ya da paylaşım menüsünden gelen ilan yazısı
 window.acReceiveListing = async function(text, url){
