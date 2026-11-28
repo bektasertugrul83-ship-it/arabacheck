@@ -89,6 +89,15 @@ public class BrowserActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 if (isSocialLogin(req.getUrl())) { warnSocialLogin(); return true; }
                 String sc = req.getUrl().getScheme();
+                // Yönlendirme sayfaları (Adjust vb.) "uygulamada aç" komutu gönderir: içindeki web adresine geç
+                if ("intent".equals(sc) || !"http".equals(sc) && !"https".equals(sc)) {
+                    String fb = LinkResolver.extractEmbedded(req.getUrl().toString());
+                    if (fb == null && "intent".equals(sc)) {
+                        try { fb = Intent.parseUri(req.getUrl().toString(), Intent.URI_INTENT_SCHEME).getStringExtra("browser_fallback_url"); } catch (Exception ignored) { }
+                    }
+                    if (fb != null && (fb.startsWith("http://") || fb.startsWith("https://"))) view.loadUrl(fb);
+                    return true;
+                }
                 // http(s) sayfalar burada kalsın; "uygulamada aç" (intent://, market://) yönlendirmelerini yok say
                 return !("http".equals(sc) || "https".equals(sc));
             }

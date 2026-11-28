@@ -247,8 +247,15 @@ public class MainActivity extends Activity {
             if (text == null) return;
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("https?://\\S+").matcher(text);
             if (m.find()) {
-                if (isRelease()) runInPage("acSharedLink(" + org.json.JSONObject.quote(m.group()) + ")");
-                else openListingBrowser(m.group(), true);
+                // sahibinden paylaşım linkleri (shbd.io / Adjust) önce gerçek ilan adresine çevrilir (ağ: arka planda)
+                final String link = m.group(), shared = text;
+                new Thread(() -> {
+                    String real = LinkResolver.resolve(link);
+                    runOnUiThread(() -> {
+                        if (isRelease()) runInPage("acSharedLink(" + org.json.JSONObject.quote(real) + "," + org.json.JSONObject.quote(shared) + ")");
+                        else openListingBrowser(real, true);
+                    });
+                }).start();
             }
             else runInPage("acReceiveListing(" + org.json.JSONObject.quote(text) + ",'')");
         } else if ((Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)) && type != null && type.startsWith("image/")) {

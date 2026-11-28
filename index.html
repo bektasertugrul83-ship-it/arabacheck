@@ -321,6 +321,20 @@ html.app .br-row{order:-2;margin:0 0 12px}
 .sv-main{background:#fff;color:#081530}
 .sv-ghost{background:rgba(255,255,255,.08);color:#D6E0F7;border:1px solid rgba(255,255,255,.16)}
 .sv-foot{margin-top:16px;font-size:12px;color:#6F7FA6}
+.home-seg{display:none}
+html.app.v-home .home-seg{display:flex;position:fixed;top:56px;left:0;right:0;z-index:44;gap:8px;padding:4px 14px 12px;background:var(--n900)}
+.home-seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;border-radius:12px;background:rgba(255,255,255,.08);color:#B7C4E3;font-weight:700;font-size:14px;border:1px solid rgba(255,255,255,.12)}
+.home-seg button.on{background:#fff;color:var(--n900);border-color:#fff}
+.home-seg i{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--good);color:#fff;font-size:11.5px;font-weight:800;display:grid;place-items:center}
+.home-seg i:empty{display:none}
+html.app.v-home body{padding-top:114px}
+html.app.v-home.hs-bilgi #view-home .hero{display:none}
+html.app.v-home.hs-bilgi #view-home .form-card{margin-top:14px}
+html.app.v-home:not(.hs-bilgi) #view-home .form-card{display:none}
+.fill-note{display:none;margin:0 0 18px;padding:12px 14px;border-radius:12px;background:var(--good-bg);color:#0B6B4A;font-size:13.5px;font-weight:600;line-height:1.45}
+.fill-note.warn{background:var(--warn-bg);color:#8A5A0B}
+html.app .fill-note.show{display:block}
+@media (min-width:761px){ html.app.desktop.v-home .home-seg{left:50%;right:auto;transform:translateX(-50%);width:min(560px,100vw);border-radius:0 0 16px 16px} }
 .legal{max-width:860px;margin:10px auto 0;padding:0 4px;text-align:center;font-size:12.5px;color:var(--ink3)}
 .legal p{margin:6px 0}
 .legal a{color:var(--ink2);font-weight:700}
@@ -594,6 +608,10 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
   <button class="ab-btn hidden" id="ab-new" aria-label="Yeni analiz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
   <button class="ab-btn hidden" id="ab-share" aria-label="Paylaş"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="18" cy="5" r="2.5" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="2.5" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" stroke="currentColor" stroke-width="2"/></svg></button>
 </header>
+<div class="home-seg" id="home-seg">
+  <button type="button" data-hs="ekle" class="on"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>İlan ekle</button>
+  <button type="button" data-hs="bilgi"><svg width="17" height="17" viewBox="0 0 24 24" fill="none"><path d="M4 15l1.6-4.8A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.2L20 15v3a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>Araç bilgileri<i id="hs-n"></i></button>
+</div>
 <nav class="tabbar" id="tabbar">
   <button data-tab="home" class="on"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 15l1.6-4.8A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.2L20 15v3a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></span>Analiz</button>
   <button data-tab="history"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.9"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg></span>Geçmiş</button>
@@ -674,6 +692,7 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
         </div>
       </div>
       <div class="fc-body">
+        <div class="fill-note" id="fill-note"></div>
         <div class="sec-t">Temel bilgiler</div>
         <div class="grid">
           <div class="f">
@@ -1390,6 +1409,9 @@ function parseLink(url){
     for (const m of ms){ const mm = norm(m).replace(/-/g," "); if (words.includes(" "+mm+" ")){ out.model = m; break; } }
     if(!out.model){ for (const m of ms){ const mm = norm(m).replace(/[-\s]/g,""); if (words.replace(/\s/g,"").includes(mm) && mm.length>2){ out.model=m;break;} } }
   }
+  // BMW / Mercedes motor koduyla yazılır: "520i" → 5 Serisi, "C 200" → C Serisi, "E 220 d" → E Serisi
+  if (out.brand === "BMW" && !out.model){ const bm = words.match(/\s([1-8])\s?(\d{2})\s?(i|d|e|xi|xd)?\s/); if (bm) out.model = `${bm[1]} Serisi`; }
+  if (out.brand === "Mercedes-Benz" && !out.model){ const mm = words.match(/\s(a|b|c|e|s|g)\s?(\d{3})\s/); if (mm) out.model = `${mm[1].toUpperCase()} Serisi`; }
   const ym = words.match(/\s((?:199|20[0-2])\d)\s/); if (ym && +ym[1] <= NOW_YEAR) out.year = ym[1];
   if (/\b(dsg|edc|otomatik|automatic|cvt|dct|powershift|tiptronic|steptronic|eat6|eat8|multitronic|s tronic)\b/.test(words)) out.gear = "Otomatik";
   else if (/\b(dualogic|easytronic|yari otomatik)\b/.test(words)) out.gear = "Yarı Otomatik";
@@ -1665,7 +1687,7 @@ async function fillFromText(){
   if (!done.length){ msg.className="err"; msg.textContent = "Metinde araç bilgisi bulunamadı. Sayfanın tamamını (Ctrl+A) kopyaladığınızdan emin olun."; return; }
   msg.className = need.length ? "" : "ok";
   msg.textContent = `✓ ${done.length} alan dolduruldu: ${done.join(", ")}` + (need.length ? ` — eksik: ${need.map(k=>names[k]).join(", ")}` : " — kontrol edip analiz edin");
-  $("#form-anchor").scrollIntoView({behavior:"smooth"});
+  showForm();
 }
 $("#btn-paste").addEventListener("click", fillFromText);
 $("#paste").addEventListener("paste", ()=>setTimeout(fillFromText, 60));
@@ -1787,9 +1809,9 @@ $("#sv-close").addEventListener("click", () => SV.hide());
 $("#sv-act").addEventListener("click", () => { SV.hide(); $("#ocr-file").click(); });
 // Paylaşım sonrası: zorunlu bilgiler tamamsa formu beklemeden raporu aç; eksikse formda göster
 async function afterSharedFill(){
-  if (!SV.active){ $("#form-anchor").scrollIntoView({behavior: "smooth"}); return; }   // kullanıcı "Vazgeç" dedi: rapor açılmaz, form dolu kalır
+  if (!SV.active){ showForm(); return; }   // kullanıcı "Vazgeç" dedi: rapor açılmaz, form dolu kalır
   const ok = $("#brand").value.trim() && $("#model").value.trim() && $("#year").value && $("#km").value.trim();
-  if (!ok){ SV.hide(); $("#form-anchor").scrollIntoView({behavior: "smooth"}); toast("Eksik bilgileri tamamlayıp analiz edin"); return; }
+  if (!ok){ SV.hide(); showForm(); toast("Eksik bilgileri tamamlayıp analiz edin"); return; }
   SV.step(3);
   await new Promise(r => setTimeout(r, 700));
   SV.hide();
@@ -1809,9 +1831,22 @@ if (brBridge()){
   $$("[data-br]").forEach(el => el.addEventListener("click", () => openListing(el.dataset.br, false)));
 }
 // Yayın sürümünde paylaşılan ilan linki: siteyi açıp okumak yerine marka/model linkten alınır, ekran görüntüsü istenir
-window.acSharedLink = function(url){
+window.acSharedLink = function(url, text){
   resetForm(); goHome();
   $("#link").value = url; applyLink();
+  // sahibinden paylaşım metni ilan başlığını içerir ("… 2020 VOLKSWAGEN PASSAT 1.5 TSI … https://shbd.io/…")
+  if (text){
+    const title = String(text).replace(/https?:\/\/\S+/g, " ");
+    const pt = parseLink("https://x.com/" + encodeURIComponent(title.replace(/\s+/g, "-")));
+    if (pt){
+      const o = {};
+      if (!$("#brand").value && pt.brand) o.brand = pt.brand;
+      if (!$("#model").value && pt.model) o.model = pt.model;
+      if (!$("#year").value && pt.year) o.year = pt.year;
+      if (pt.engine && !$("#engine").value) o.engine = pt.engine;
+      if (Object.keys(o).length) applyParsed(o);
+    }
+  }
   const m = $("#pb-msg"); m.className = "";
   m.innerHTML = "Link alındı. Fiyat, km ve hasar bilgileri için ilanın ekran görüntüsünü alıp <b>Paylaş → ArabaCheck</b> ile gönderin.";
   let host = ""; try { host = new URL(url).hostname.replace(/^www\./, ""); } catch {}
@@ -1977,7 +2012,7 @@ async function aiFill({files, text}){
   msg.className = need.length ? "" : "ok";
   msg.innerHTML = `✓ Claude okudu (${usdText(cost)}): ${done.length} alan — ${esc(done.join(", "))}` + (need.length ? ` — eksik: ${need.map(k=>names[k]).join(", ")}` : "") +
     (notes.length ? `<br><b>Satıcı notları:</b> ${notes.map(esc).join(" · ")}` : "");
-  $("#form-anchor").scrollIntoView({behavior: "smooth"});
+  showForm();
   return done.length;
 }
 function aiRenderState(){
@@ -2592,7 +2627,7 @@ document.addEventListener("click", e => {
   e.preventDefault();
   const [b, mn] = a.dataset.alt.split("|");
   goHome(); $("#brand").value = b; fillModels(); $("#model").value = mn; $("#engine").value = ""; $("#price").value = "";
-  $("#form-anchor").scrollIntoView({behavior:"smooth"}); toast(`${b} ${mn} forma aktarıldı — fiyatı girip analiz edin`);
+  showForm(); toast(`${b} ${mn} forma aktarıldı — fiyatı girip analiz edin`);
 });
 
 /* ================= YILLIK MALİYET ================= */
@@ -2830,7 +2865,7 @@ function show(v){
   if (typeof appChrome === "function") appChrome(v);
 }
 $$("[data-home]").forEach(b=>b.addEventListener("click", ()=>{ resetForm(); goHome(); }));
-$("#btn-edit").addEventListener("click", goHome);
+$("#btn-edit").addEventListener("click", () => { goHome(); if (typeof setHomeTab === "function" && APP){ $("#pb-msg").textContent = ""; showForm(); } });
 $("#btn-reset").addEventListener("click", ()=>{
   resetForm();
   $("#form-err").textContent = "";
@@ -2839,6 +2874,8 @@ $("#btn-reset").addEventListener("click", ()=>{
   const tg = $(".pb-toggle"); if (tg) tg.textContent = "Metin yapıştırarak doldur";
   fillModels();
   toast("Bilgiler sıfırlandı");
+  if (typeof updateFilledCount === "function") updateFilledCount();
+  const fn = $("#fill-note"); if (fn) fn.classList.remove("show");
   $("#brand").scrollIntoView({behavior:"smooth", block:"center"});
 });
 function goHome(){ show("home"); if(location.hash) history.replaceState(null,"",location.pathname+location.search); }
@@ -2891,6 +2928,7 @@ function renderHistory(){
 const TITLES = {home:null, result:"Rapor", compare:"Karşılaştırma", history:"Geçmiş"};
 function appChrome(v){
   if (!APP) return;
+  ["home","result","compare","history"].forEach(x => document.documentElement.classList.toggle("v-" + x, x === v));
   const t = TITLES[v];
   $("#ab-title").innerHTML = t ? esc(t) : 'Araba<span>Check</span>';
   $("#ab-back").classList.toggle("hidden", v!=="result");
@@ -2901,7 +2939,29 @@ function appChrome(v){
   $$("#tabbar [data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
   $("#tb-badge").textContent = cmpList().length || "";
 }
+// Ana ekran sekmeleri: "İlan ekle" / "Araç bilgileri" (kaydırmadan forma geçiş)
+function setHomeTab(t){
+  if (!APP) return;
+  document.documentElement.classList.toggle("hs-bilgi", t === "bilgi");
+  $$("#home-seg [data-hs]").forEach(b => b.classList.toggle("on", b.dataset.hs === t));
+  if (t === "bilgi"){
+    const m = $("#pb-msg"), n = $("#fill-note");
+    if (m && m.textContent.trim()){ n.innerHTML = m.innerHTML; n.classList.add("show"); n.classList.toggle("warn", /eksik|geçersiz|okunamadı|başarısız/i.test(m.textContent)); }
+    else n.classList.remove("show");
+  }
+  window.scrollTo({top: 0, behavior: "instant"});
+}
+function updateFilledCount(){
+  if (!APP) return;
+  const n = ["#brand","#model","#year","#km","#price","#engine","#tramer"].filter(sel => { const el = $(sel); return el && String(el.value).trim() && el.value !== "0"; }).length;
+  $("#hs-n").textContent = n || "";
+}
+// Formu göster: uygulamada "Araç bilgileri" sekmesi, web'de forma kaydır
+function showForm(){ if (APP){ setHomeTab("bilgi"); updateFilledCount(); } else $("#form-anchor").scrollIntoView({behavior: "smooth"}); }
 if (APP){
+  $$("#home-seg [data-hs]").forEach(b => b.addEventListener("click", () => setHomeTab(b.dataset.hs)));
+  $("#car-form").addEventListener("input", updateFilledCount);
+  $("#car-form").addEventListener("change", updateFilledCount);
   const _render = render;
   render = function(r){ _render(r); histUpsert(r); };
   $(".hero h1").innerHTML = "Hangi aracı <em>inceliyorsunuz?</em>";
@@ -2922,7 +2982,7 @@ if (APP){
     else if (t==="history"){ renderHistory(); show("history"); if (location.hash!=="#gecmis") location.hash = "gecmis"; }
     else renderCompare();
   }));
-  $("#ab-new").addEventListener("click", ()=>{ resetForm(); goHome(); });
+  $("#ab-new").addEventListener("click", ()=>{ resetForm(); goHome(); setHomeTab("ekle"); updateFilledCount(); $("#fill-note").classList.remove("show"); });
   $("#ab-back").addEventListener("click", ()=>{ if (history.length > 1) history.back(); else goHome(); });
   $("#ab-share").addEventListener("click", ()=>{
     if (!current) return; const txt = summaryText();
