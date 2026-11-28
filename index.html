@@ -289,6 +289,38 @@ kbd{font-family:inherit;font-size:11.5px;font-weight:700;padding:1px 6px;border-
 .br-row .br-btn{flex:1 1 200px;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22)}
 .br-row small{flex:1 1 100%;font-size:12.5px;color:#9AA9CC}
 html.app .br-row{order:-2;margin:0 0 12px}
+.sovl{position:fixed;inset:0;z-index:70;color:#E6ECFA;display:flex;align-items:center;justify-content:center;padding:28px 22px;overflow:auto;
+  background:radial-gradient(900px 520px at 85% -10%,#1C3A78 0%,transparent 60%),radial-gradient(700px 480px at 0% 110%,#0F2556 0%,transparent 60%),#081530}
+.sovl:after{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 25%,transparent 70%);mask-image:radial-gradient(ellipse at 50% 30%,#000 25%,transparent 70%);pointer-events:none}
+.sv-box{position:relative;z-index:1;width:100%;max-width:380px;text-align:center}
+.sv-brand{display:inline-flex;align-items:center;gap:10px;font-family:Sora,Manrope,sans-serif;font-weight:800;font-size:19px;letter-spacing:-.02em;margin-bottom:30px}
+.sv-brand i{width:34px;height:34px;border-radius:10px;background:#fff;display:grid;place-items:center}
+.sv-brand span{color:var(--ice)}
+.sv-ring{position:relative;width:118px;height:118px;margin:0 auto 20px}
+.sv-ring > svg{position:absolute;inset:0}
+.sv-spin{animation:spin 1.25s linear infinite;transform-origin:50% 50%}
+.sovl.still .sv-spin{display:none}
+.sv-car{position:absolute;inset:0;display:grid;place-items:center}
+.sv-car div{width:62px;height:62px;border-radius:18px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);display:grid;place-items:center}
+.sovl h2{font-size:23px;font-weight:800;letter-spacing:-.02em;margin-bottom:8px}
+.sv-sub{color:#9AA9CC;font-size:14.5px;line-height:1.5}
+.sv-chip{display:inline-flex;align-items:center;gap:7px;margin:14px 0 22px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);font-size:13px;font-weight:700;color:#D6E0F7}
+.sv-chip:empty{display:none}
+.sv-chip:before{content:"";width:7px;height:7px;border-radius:50%;background:#3DDC97;box-shadow:0 0 0 4px rgba(61,220,151,.15)}
+.sv-steps{text-align:left;display:grid;gap:12px;padding:18px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.sv-st{display:flex;align-items:center;gap:12px;font-size:14.5px;font-weight:600;color:#6F7FA6}
+.sv-st i{width:24px;height:24px;flex:none;border-radius:50%;border:1.5px solid #34466F;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800}
+.sv-st.now{color:#E6ECFA}.sv-st.now i{border-color:var(--ice);box-shadow:0 0 0 4px rgba(157,187,255,.15)}
+.sv-st.now i:after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ice);animation:svp 1s ease-in-out infinite}
+@keyframes svp{50%{opacity:.35}}
+.sv-st.done{color:#E6ECFA}.sv-st.done i{background:#3DDC97;border-color:#3DDC97;color:#081530}.sv-st.done i:after{content:"✓"}
+.sv-st.num i{border-color:var(--ice);color:var(--ice)}
+.sv-st.num{color:#E6ECFA}
+.sv-btns{display:flex;gap:10px;margin-top:22px}
+.sv-btns button{flex:1;height:50px;border-radius:14px;font-weight:700;font-size:15px}
+.sv-main{background:#fff;color:#081530}
+.sv-ghost{background:rgba(255,255,255,.08);color:#D6E0F7;border:1px solid rgba(255,255,255,.16)}
+.sv-foot{margin-top:16px;font-size:12px;color:#6F7FA6}
 .legal{max-width:860px;margin:10px auto 0;padding:0 4px;text-align:center;font-size:12.5px;color:var(--ink3)}
 .legal p{margin:6px 0}
 .legal a{color:var(--ink2);font-weight:700}
@@ -950,6 +982,22 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
       <div><i></i>Kronik sorunlar taranıyor</div>
       <div><i></i>Risk ve puan oluşturuluyor</div>
     </div>
+  </div>
+</div>
+<div id="sovl" class="sovl hidden" role="dialog" aria-live="polite">
+  <div class="sv-box">
+    <div class="sv-brand"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 15l1.6-4.8A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.2L20 15v3a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3z" fill="#081530"/><path d="M9 13.2l1.8 1.8L15 10.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div>Araba<span>Check</span></div></div>
+    <div class="sv-ring">
+      <svg viewBox="0 0 118 118"><circle cx="59" cy="59" r="52" stroke="rgba(255,255,255,.08)" stroke-width="6" fill="none"/></svg>
+      <svg viewBox="0 0 118 118" class="sv-spin"><circle cx="59" cy="59" r="52" stroke="url(#svg-g)" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="90 400"/><defs><linearGradient id="svg-g" x1="0" x2="1"><stop offset="0" stop-color="#9DBBFF" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs></svg>
+      <div class="sv-car"><div><svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M4 15l1.6-4.8A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.2L20 15v3a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7.5" cy="14" r="1" fill="#fff"/><circle cx="16.5" cy="14" r="1" fill="#fff"/></svg></div></div>
+    </div>
+    <h2 id="sv-title">İlan okunuyor</h2>
+    <p class="sv-sub" id="sv-sub"></p>
+    <div class="sv-chip" id="sv-chip"></div>
+    <div class="sv-steps" id="sv-steps"></div>
+    <div class="sv-btns"><button type="button" class="sv-ghost" id="sv-close">Vazgeç</button><button type="button" class="sv-main hidden" id="sv-act"></button></div>
+    <p class="sv-foot">Okuma yalnızca bu ilan için ve cihazınızda yapılır.</p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -1705,6 +1753,49 @@ document.addEventListener("paste", e => {
 $("#paste-box").addEventListener("dragover", e => { if ([...e.dataTransfer.items].some(x => x.kind === "file")) e.preventDefault(); });
 $("#paste-box").addEventListener("drop", e => { if (e.dataTransfer.files.length){ e.preventDefault(); fillFromImages(e.dataTransfer.files); } });
 
+/* ================= PAYLAŞIM EKRANI (her iki sürüm) ================= */
+const SV = {
+  active: false,
+  show(state, opt = {}){
+    const o = $("#sovl"); o.classList.remove("hidden", "still"); SV.active = true;
+    $("#sv-chip").textContent = opt.chip || "";
+    $("#sv-act").classList.add("hidden"); $("#sv-close").textContent = "Vazgeç";
+    if (state === "link"){
+      o.classList.add("still");
+      $("#sv-title").textContent = "Link alındı";
+      $("#sv-sub").textContent = opt.found ? `${opt.found} ilanı. Fiyat, km ve hasar bilgileri için ilanın ekran görüntüsünü gönderin.` : "Fiyat, km ve hasar bilgileri için ilanın ekran görüntüsünü gönderin.";
+      $("#sv-steps").innerHTML = ["İlanda bilgilerin göründüğü yerin ekran görüntüsünü alın (gerekirse 2–3 tane)", "Önizlemede <b>Paylaş</b>'a dokunun", "Listeden <b>ArabaCheck</b>'i seçin — rapor kendiliğinden açılır"]
+        .map((t, i) => `<div class="sv-st num"><i>${i + 1}</i><span>${t}</span></div>`).join("");
+      $("#sv-close").textContent = "Tamam";
+      $("#sv-act").textContent = "Ekran görüntüsü seç"; $("#sv-act").classList.remove("hidden");
+      return;
+    }
+    $("#sv-title").textContent = "İlan okunuyor";
+    $("#sv-sub").textContent = "Birkaç saniye sürer. Bilgiler okununca rapor kendiliğinden açılır.";
+    const labels = state === "images" ? ["Ekran görüntüleri alındı", "Fiyat, km ve hasar bilgileri okunuyor", "Rapor hazırlanıyor"]
+                                      : ["İlan sayfası alındı", "Fiyat, km ve hasar bilgileri okunuyor", "Rapor hazırlanıyor"];
+    $("#sv-steps").innerHTML = labels.map((t, i) => `<div class="sv-st" data-i="${i + 1}"><i></i><span>${t}</span></div>`).join("");
+    SV.step(2);
+  },
+  step(n){
+    $$("#sv-steps .sv-st").forEach(e => { const i = +e.dataset.i; e.className = "sv-st" + (i < n ? " done" : i === n ? " now" : ""); });
+    if (n >= 3){ $("#sv-title").textContent = "Rapor hazırlanıyor"; $("#sv-sub").textContent = "Bilgiler okundu, analiz başlıyor…"; }
+  },
+  hide(){ $("#sovl").classList.add("hidden"); SV.active = false; }
+};
+$("#sv-close").addEventListener("click", () => SV.hide());
+$("#sv-act").addEventListener("click", () => { SV.hide(); $("#ocr-file").click(); });
+// Paylaşım sonrası: zorunlu bilgiler tamamsa formu beklemeden raporu aç; eksikse formda göster
+async function afterSharedFill(){
+  if (!SV.active){ $("#form-anchor").scrollIntoView({behavior: "smooth"}); return; }   // kullanıcı "Vazgeç" dedi: rapor açılmaz, form dolu kalır
+  const ok = $("#brand").value.trim() && $("#model").value.trim() && $("#year").value && $("#km").value.trim();
+  if (!ok){ SV.hide(); $("#form-anchor").scrollIntoView({behavior: "smooth"}); toast("Eksik bilgileri tamamlayıp analiz edin"); return; }
+  SV.step(3);
+  await new Promise(r => setTimeout(r, 700));
+  SV.hide();
+  $("#car-form").requestSubmit();
+}
+
 /* ================= UYGULAMA İÇİ TARAYICI VE PAYLAŞIM ================= */
 const RELEASE = window.AC_EDITION === "release";
 const brBridge = () => RELEASE ? null : (window.ArabaCheckApp && typeof ArabaCheckApp.openBrowser === "function") ? (u, a) => ArabaCheckApp.openBrowser(u, !!a)
@@ -1723,6 +1814,9 @@ window.acSharedLink = function(url){
   $("#link").value = url; applyLink();
   const m = $("#pb-msg"); m.className = "";
   m.innerHTML = "Link alındı. Fiyat, km ve hasar bilgileri için ilanın ekran görüntüsünü alıp <b>Paylaş → ArabaCheck</b> ile gönderin.";
+  let host = ""; try { host = new URL(url).hostname.replace(/^www\./, ""); } catch {}
+  const found = [$("#brand").value, $("#model").value].filter(Boolean).join(" ");
+  SV.show("link", {chip: host, found});
 };
 // Tarayıcıdan ya da paylaşım menüsünden gelen ilan yazısı
 window.acReceiveListing = async function(text, url){
@@ -1730,8 +1824,10 @@ window.acReceiveListing = async function(text, url){
   resetForm(); goHome();
   if (url){ $("#link").value = url; $("#pb-open").href = url; $("#pb-open").classList.remove("hidden"); }
   $("#paste").value = text.slice(0, 60000);
-  $("#paste-box").scrollIntoView({behavior: "smooth", block: "center"});
+  let host = ""; try { host = new URL(url).hostname.replace(/^www\./, ""); } catch {}
+  SV.show("listing", {chip: host});
   await fillFromText();
+  await afterSharedFill();
 };
 // Paylaşım menüsünden gelen ekran görüntüleri (Android: /shared/<n>)
 window.acReceiveImages = async function(n){
@@ -1743,9 +1839,10 @@ window.acReceiveImages = async function(n){
     }
     if (!files.length){ toast("Paylaşılan görüntü okunamadı"); return; }
     resetForm(); goHome();
-    $("#paste-box").scrollIntoView({behavior: "smooth", block: "center"});
+    SV.show("images", {chip: files.length > 1 ? `${files.length} ekran görüntüsü` : "1 ekran görüntüsü"});
     await fillFromImages(files);
-  } catch(e){ toast("Paylaşılan görüntü okunamadı"); }
+    await afterSharedFill();
+  } catch(e){ SV.hide(); toast("Paylaşılan görüntü okunamadı"); }
 };
 
 // Gizlilik / KVKK metinleri uygulama içinde açılır
