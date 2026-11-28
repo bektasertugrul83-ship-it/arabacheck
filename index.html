@@ -335,6 +335,21 @@ html.app.v-home:not(.hs-bilgi) #view-home .form-card{display:none}
 .fill-note.warn{background:var(--warn-bg);color:#8A5A0B}
 html.app .fill-note.show{display:block}
 @media (min-width:761px){ html.app.desktop.v-home .home-seg{left:50%;right:auto;transform:translateX(-50%);width:min(560px,100vw);border-radius:0 0 16px 16px} }
+.ready{position:fixed;inset:0;z-index:65;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,10,28,.55);animation:rdf .2s ease}
+@keyframes rdf{from{opacity:0}}
+.rd-box{width:100%;max-width:560px;background:#fff;color:var(--ink);border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(8,21,48,.3);animation:rdu .25s cubic-bezier(.2,.8,.2,1)}
+@keyframes rdu{from{transform:translateY(40px);opacity:.4}}
+@media (min-width:761px){ .ready{align-items:center} .rd-box{border-radius:22px} }
+.rd-h{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rd-h b{flex:1;font-size:17px}
+.rd-ok{width:26px;height:26px;border-radius:50%;background:var(--good);color:#fff;display:grid;place-items:center;font-weight:800;font-size:14px}
+.rd-h button{font-size:18px;color:var(--ink3);padding:4px 8px}
+.rd-car{font-family:Sora,Manrope,sans-serif;font-size:21px;font-weight:700;letter-spacing:-.02em;line-height:1.25}
+.rd-chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 18px}
+.rd-chips span{padding:6px 11px;border-radius:99px;background:var(--paper);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--ink2)}
+.rd-chips span.w{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
+.rd-go{width:100%;justify-content:center;height:56px;font-size:16.5px}
+.rd-edit{display:block;width:100%;margin-top:8px;padding:12px;font-size:14px;font-weight:700;color:var(--n700)}
 .legal{max-width:860px;margin:10px auto 0;padding:0 4px;text-align:center;font-size:12.5px;color:var(--ink3)}
 .legal p{margin:6px 0}
 .legal a{color:var(--ink2);font-weight:700}
@@ -1019,6 +1034,15 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
     <p class="sv-foot">Okuma yalnızca bu ilan için ve cihazınızda yapılır.</p>
   </div>
 </div>
+<div id="ready" class="ready hidden" role="dialog" aria-label="Bilgiler hazır">
+  <div class="rd-box">
+    <div class="rd-h"><span class="rd-ok">✓</span><b>Bilgiler hazır</b><button type="button" id="rd-x" aria-label="Kapat">✕</button></div>
+    <div class="rd-car" id="rd-car"></div>
+    <div class="rd-chips" id="rd-chips"></div>
+    <button type="button" class="btn-main rd-go" id="rd-go">Aracı analiz et <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M5 12h14m-6-6l6 6-6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="rd-edit" id="rd-edit">Bilgileri gör / düzenle</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 <dialog id="doc-dlg">
   <div class="doc-head"><b id="doc-title"></b><button type="button" id="doc-close" aria-label="Kapat">✕</button></div>
@@ -1687,7 +1711,7 @@ async function fillFromText(){
   if (!done.length){ msg.className="err"; msg.textContent = "Metinde araç bilgisi bulunamadı. Sayfanın tamamını (Ctrl+A) kopyaladığınızdan emin olun."; return; }
   msg.className = need.length ? "" : "ok";
   msg.textContent = `✓ ${done.length} alan dolduruldu: ${done.join(", ")}` + (need.length ? ` — eksik: ${need.map(k=>names[k]).join(", ")}` : " — kontrol edip analiz edin");
-  showForm();
+  afterFill();
 }
 $("#btn-paste").addEventListener("click", fillFromText);
 $("#paste").addEventListener("paste", ()=>setTimeout(fillFromText, 60));
@@ -2012,7 +2036,7 @@ async function aiFill({files, text}){
   msg.className = need.length ? "" : "ok";
   msg.innerHTML = `✓ Claude okudu (${usdText(cost)}): ${done.length} alan — ${esc(done.join(", "))}` + (need.length ? ` — eksik: ${need.map(k=>names[k]).join(", ")}` : "") +
     (notes.length ? `<br><b>Satıcı notları:</b> ${notes.map(esc).join(" · ")}` : "");
-  showForm();
+  afterFill();
   return done.length;
 }
 function aiRenderState(){
@@ -2956,6 +2980,28 @@ function updateFilledCount(){
   const n = ["#brand","#model","#year","#km","#price","#engine","#tramer"].filter(sel => { const el = $(sel); return el && String(el.value).trim() && el.value !== "0"; }).length;
   $("#hs-n").textContent = n || "";
 }
+// Okuma bittiğinde: zorunlu bilgiler tamamsa "Bilgiler hazır" kartı (doğrudan analiz), değilse form
+function afterFill(){
+  if (typeof SV !== "undefined" && SV.active) return;           // paylaşım akışı raporu kendisi açar
+  const ok = $("#brand").value.trim() && $("#model").value.trim() && $("#year").value && $("#km").value.trim();
+  if (!APP || !ok){ showForm(); return; }
+  updateFilledCount();
+  const v = id => $(id).value.trim();
+  $("#rd-car").textContent = [v("#year"), v("#brand"), v("#model"), v("#engine")].filter(Boolean).join(" ");
+  const chips = [`${v("#km")} km`];
+  if (v("#price")) chips.push(`${v("#price")} ₺`);
+  chips.push(segVal("fuel"), segVal("gear"));
+  const pt = +$("#painted").value, ch = +$("#changed").value, tr = num(v("#tramer"));
+  chips.push(pt || ch ? `${pt} boyalı · ${ch} değişen` : "Boya/değişen yok");
+  if (tr > 0) chips.push(`Tramer ${v("#tramer")} ₺`);
+  if (!v("#price")) chips.push("!Fiyat girilmedi");
+  $("#rd-chips").innerHTML = chips.map(c => c[0] === "!" ? `<span class="w">${esc(c.slice(1))}</span>` : `<span>${esc(c)}</span>`).join("");
+  $("#ready").classList.remove("hidden");
+}
+$("#rd-go").addEventListener("click", () => { $("#ready").classList.add("hidden"); $("#car-form").requestSubmit(); });
+$("#rd-edit").addEventListener("click", () => { $("#ready").classList.add("hidden"); showForm(); });
+$("#rd-x").addEventListener("click", () => $("#ready").classList.add("hidden"));
+$("#ready").addEventListener("click", e => { if (e.target.id === "ready") $("#ready").classList.add("hidden"); });
 // Formu göster: uygulamada "Araç bilgileri" sekmesi, web'de forma kaydır
 function showForm(){ if (APP){ setHomeTab("bilgi"); updateFilledCount(); } else $("#form-anchor").scrollIntoView({behavior: "smooth"}); }
 if (APP){
