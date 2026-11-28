@@ -1485,7 +1485,7 @@ const parts = n => Array.from({length:n},(_,i)=>`<option value="${i}">${i===0?"Y
 $("#painted").innerHTML = parts(11); $("#changed").innerHTML = parts(9);
 
 $$("[data-num]").forEach(inp => inp.addEventListener("input", () => {
-  const v = num(inp.value); inp.value = v ? fmt(v) : "";
+  const v = num(inp.value); inp.value = v ? fmt(v) : (/^\s*0+\s*$/.test(inp.value) ? "0" : "");
 }));
 $$("[data-seg]").forEach(seg => seg.addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b) return;
@@ -2571,6 +2571,15 @@ $("#car-form").addEventListener("submit", async e => {
   let ok = true;
   req.forEach(s => { const bad = !$(s).value.trim() || (s==="#km" && !num($(s).value) && $(s).value.trim()!=="0"); $(s).classList.toggle("err", bad); if(bad) ok=false; });
   if (!ok){ $("#form-err").textContent = "Lütfen zorunlu alanları doldurun."; return; }
+  const probs = validateCar();
+  if (probs.length){
+    $("#form-err").innerHTML = probs.map(x => `• ${esc(x.m)}`).join("<br>");
+    probs.forEach(x => $(x.id).classList.add("err"));
+    if (APP && typeof showForm === "function" && !document.documentElement.classList.contains("hs-bilgi")) showForm();
+    const first = $(probs[0].id); if (first.closest("details")) first.closest("details").open = true;
+    first.scrollIntoView({behavior: "smooth", block: "center"});
+    return;
+  }
   $("#form-err").textContent = "";
   const car = {
     brand: $("#brand").value.trim(), model: $("#model").value.trim(), year: +$("#year").value, km: num($("#km").value),
@@ -2592,6 +2601,49 @@ $("#car-form").addEventListener("submit", async e => {
   setTimeout(()=>{ hideLoading(); render(res); try{ localStorage.setItem("arabacheck:last", JSON.stringify(car)); }catch{} location.hash = "analiz"; }, wait);
 });
 $$("input").forEach(i=>i.addEventListener("input",()=>i.classList.remove("err")));
+
+// Elle girilen bilgilerin mantık kontrolü: yazım hatalarını düzeltir, saçma değerlerde analiz yapmaz
+function validateCar(){
+  const P = [], add = (id, m) => P.push({id, m});
+  const raw = id => String($(id).value || "").trim();
+  // Marka: listede olmalı ("bmv" → BMW gibi küçük yazım hataları düzeltilir)
+  const b = findBrand(raw("#brand"));
+  // en yakın ad (öneri): "bmv" → BMW
+  const near = (txt, list) => { const n = norm(txt).replace(/[-\s]/g, ""); let best = null, bd = 3;
+    for (const x of list){ const xn = norm(x).replace(/[-\s]/g, ""), d = editDist(n, xn); const swap = n.length === xn.length && n.length > 2 && [...n].sort().join("") === [...xn].sort().join("");
+      if (d < bd && (d <= (xn.length >= 6 ? 2 : 1) || swap)){ bd = d; best = x; } } return best; };
+  if (!b){ const sug = near(raw("#brand"), Object.keys(DB));
+    add("#brand", `"${raw("#brand")}" diye bir marka bulunamadı.` + (sug ? ` Şunu mu demek istediniz: ${sug}` : " Listeden bir marka seçin.")); return P; }
+  if ($("#brand").value !== b){ $("#brand").value = b; fillModels(); }
+  // Model: markanın modellerinden biri olmalı (BMW "520i", Mercedes "C 200" gibi kodlar seriye çevrilir)
+  const mRaw = raw("#model");
+  let m = findModel(b, mRaw);
+  if (!m){
+    const pl = parseLink("https://x.com/" + encodeURIComponent((b + " " + mRaw).replace(/\s+/g, "-")));
+    if (pl && pl.brand === b && pl.model){ m = pl.model; if (!raw("#engine")) $("#engine").value = mRaw; }
+  }
+  if (!m){ const sug = near(mRaw, Object.keys(DB[b].models));
+    add("#model", `"${mRaw}" bir ${b} modeli değil.` + (sug ? ` Şunu mu demek istediniz: ${sug}` : " Model kutusuna dokunup listeden seçin.")); }
+  else if ($("#model").value !== m) $("#model").value = m;
+  // Kilometre
+  const kmTxt = raw("#km"), km = num(kmTxt), age = NOW_YEAR - (+$("#year").value || NOW_YEAR);
+  if (/^-/.test(kmTxt)) add("#km", "Kilometre eksi olamaz.");
+  else if (km > 1500000) add("#km", "Kilometre çok yüksek görünüyor. Doğru yazdığınızdan emin olun.");
+  else if (km < 1000 && age >= 2) add("#km", `${km} km, ${$("#year").value} model bir araç için çok düşük. 120 bin km için 120000 yazın.`);
+  // Fiyat (boş bırakılabilir)
+  const pr = num(raw("#price"));
+  if (raw("#price") && (pr < 20000 || pr > 500000000)) add("#price", pr < 20000 ? "İlan fiyatı çok düşük görünüyor. Fiyatı TL olarak tam yazın (ör. 850000)." : "İlan fiyatı çok yüksek görünüyor. Doğru yazdığınızdan emin olun.");
+  // Tramer
+  const tr = num(raw("#tramer"));
+  if (/^-/.test(raw("#tramer"))) add("#tramer", "Tramer tutarı eksi olamaz.");
+  else if (tr > 20000000 || (pr >= 20000 && tr > pr * 3)) add("#tramer", "Tramer tutarı çok yüksek görünüyor. Doğru yazdığınızdan emin olun.");
+  // İsteğe bağlı teknik bilgiler
+  const cc = num(raw("#cc")), hp = num(raw("#hp")), cons = parseFloat(raw("#cons").replace(",", ".")) || 0;
+  if (raw("#cc") && (cc < 500 || cc > 8500)) add("#cc", "Motor hacmi 500–8500 cc arasında olmalı (ör. 1598).");
+  if (raw("#hp") && (hp < 40 || hp > 1600)) add("#hp", "Motor gücü 40–1600 hp arasında olmalı.");
+  if (raw("#cons") && (cons < 1 || cons > 35)) add("#cons", "Yakıt tüketimi 1–35 L/100 km arasında olmalı (ör. 6,2).");
+  return P;
+}
 
 let ldTimer;
 function showLoading(ai){
