@@ -443,6 +443,15 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        // Önce sayfa: "Araç bilgileri"nden "İlan ekle"ye dönüş gibi sayfa içi geri adımlar
+        if (pageReady) {
+            web.evaluateJavascript("(window.acBack&&acBack())?1:0", v -> { if (!"1".equals(v)) nativeBack(); });
+            return;
+        }
+        nativeBack();
+    }
+
+    private void nativeBack() {
         if (web.canGoBack()) { web.goBack(); return; }
         // Android 12+ geri tuşu uygulamayı yalnızca arka plana alır; ana ekrandan geri = kapat
         if (BubbleService.running) stopService(new Intent(this, BubbleService.class));
