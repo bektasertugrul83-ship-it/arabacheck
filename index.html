@@ -366,6 +366,8 @@ html.app.v-result .fab-new{display:inline-flex;position:fixed;left:50%;transform
 html.app.v-result .fab-new:active{transform:translateX(-50%) scale(.97)}
 html.app.v-result body{padding-bottom:calc(68px + 84px)}
 html.app.kb .fab-new{display:none!important}
+.link-hint.bad{color:#C2410C;font-weight:600}
+html.app .link-hint.bad,html.app #pb-msg.err{display:block;margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(239,68,68,.14);color:#FCA5A5;font-size:13px;font-weight:600;line-height:1.4}
 .info-card{display:none}
 html.app .info-card:not(.hidden){display:flex;width:100%;align-items:center;gap:12px;margin:0 0 14px;padding:14px;border-radius:16px;background:rgba(22,176,122,.12);border:1px solid rgba(22,176,122,.35);color:#fff;text-align:left}
 .info-card i{flex:none;width:40px;height:40px;border-radius:12px;background:rgba(22,176,122,.22);color:#5BE0AE;display:grid;place-items:center}
@@ -557,7 +559,8 @@ html.app .pb-head b{font-size:14px}
 html.app #paste,html.app #btn-paste{display:none}
 html.app .paste-box.txt #paste{display:block;margin-top:10px}
 html.app .paste-box.txt #btn-paste{display:inline-flex;align-items:center}
-html.app .pb-foot{order:3}
+html.app .pb-foot{order:4}
+html.app #paste{order:3}
 html.app .pb-toggle{color:var(--ice);font-weight:700;font-size:13.5px;padding:8px 0}
 html.app .link-box{order:2;margin:10px 0 0;padding:5px;border-radius:14px;flex-direction:row!important}
 html.app .link-box .ic{display:none}
@@ -1521,11 +1524,18 @@ function parseLink(url){
   if (eng) out.engine = `${eng[1]}.${eng[2]}${eng[3] ? " " + eng[3].toUpperCase() : ""}`;
   return out;
 }
+function linkErr(t){ const h = $("#link-hint"); h.className = "link-hint bad"; h.textContent = t; }
 function applyLink(){
-  const v = $("#link").value; const hint = $("#link-hint");
-  if (!v.trim()){ hint.className="link-hint"; hint.textContent="Önce bir ilan linki yapıştırın."; return; }
-  const p = parseLink(v);
-  if (!p){ hint.className="link-hint"; hint.textContent="Bu geçerli bir link gibi görünmüyor. https:// ile başlayan tam adresi yapıştırın."; return; }
+  let v = $("#link").value.trim(); const hint = $("#link-hint");
+  if (!v){ linkErr("Önce bir ilan linki yapıştırın."); return; }
+  // metnin içindeki linki al; "www.sahibinden.com/..." gibi başında https olmayanları tamamla
+  const inText = v.match(/https?:\/\/\S+/); if (inText) v = inText[0];
+  else if (/^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(v)) v = "https://" + v;
+  $("#link").value = v;
+  const p = /^https?:\/\/[^\s/]+\.[a-z]{2,}/i.test(v) ? parseLink(v) : null;
+  if (!p){ linkErr("Bu bir link değil. sahibinden veya arabam'daki ilanın adresini yapıştırın."); return; }
+  const listing = /(^|\.)(sahibinden\.com|arabam\.com|shbd\.io)$/i.test(p.host);
+  if (!listing && !(p.brand && p.model)){ linkErr(`Bu link bir araç ilanı değil (${p.host}). sahibinden veya arabam ilan linki yapıştırın.`); return; }
   const found = [];
   $("#pb-open").href = v.trim(); $("#pb-open").classList.remove("hidden");
   if (p.brand){ $("#brand").value = p.brand; fillModels(); found.push(p.brand); }
@@ -1537,7 +1547,8 @@ function applyLink(){
   if (found.length){
     hint.className="link-hint ok"; hint.textContent = `✓ ${p.host} linkinden algılandı: ${found.join(" · ")} — fiyat, km ve hasar için aşağıdan ilanın ekran görüntüsünü seçin ya da metnini yapıştırın.`;
   } else {
-    hint.className="link-hint"; hint.textContent = `${p.host} linkinden araç bilgisi okunamadı (kısa paylaşım linklerinde bilgi bulunmaz). Aşağıdan ilanın ekran görüntüsünü seçin ya da sayfa metnini yapıştırın.`;
+    linkErr(/\/ilan\//.test(v) ? `Bu linkten araç bilgisi okunamadı. Bilgiler için baloncuğu ya da ekran görüntüsünü kullanın.`
+      : `Bu bir ilan linki değil (${p.host} ana sayfası veya arama sayfası). İlanın kendisini açıp linkini yapıştırın.`);
   }
   $("#paste-box").scrollIntoView({behavior:"smooth", block:"center"});
 }
@@ -1636,6 +1647,17 @@ function parseListing(text){
   const y = field(L, ["Yıl","Model Yılı","Yil"]).match(/(19|20)\d{2}/); if (y) o.year = y[0];
   // KM
   const km = field(L, ["KM","Kilometre","Km"]).replace(/[^\d]/g,""); if (km) o.km = +km;
+  if (o.km == null){   // başlık / açıklama: "120.000 km", "85 bin km"
+    const bad = /garanti|y[ıi]ll[ıi]k|bak[ıi]m|de[gğ]i[sş]|servis|menzil/i;
+    // yalnızca sayının hemen önündeki kelimelere bakılır ("garanti 100.000 km", "bakımı 15.000 km'de" sayılmaz)
+    outer: for (const l of L){
+      for (const m of l.matchAll(/(\d{1,3}(?:[.\s]\d{3})+|\d{4,7}|\d{1,3}\s*bin)\s*km\b(?!\s*\/)/gi)){
+        if (bad.test(l.slice(Math.max(0, m.index - 22), m.index))) continue;
+        const v = /bin/i.test(m[1]) ? parseInt(m[1]) * 1000 : num(m[1]);
+        if (v > 0 && v < 2000000){ o.km = v; break outer; }
+      }
+    }
+  }
   // Fiyat
   let pr = field(L, ["Fiyat","İlan Fiyatı","Fiyatı"]).match(/\d{1,3}(?:[.\s]\d{3})+|\d{5,}/);
   if (pr) o.price = num(pr[0]);
@@ -1760,8 +1782,9 @@ let pasteBusy = false;
 async function fillFromText(){
   const text = $("#paste").value.trim(); const msg = $("#pb-msg");
   if (pasteBusy) return;
-  if (text.length < 40){ msg.className="err"; msg.textContent = "Metin çok kısa — ilan sayfasının tamamını kopyalayıp yapıştırın."; return; }
-  if (/^https?:\/\/\S+$/.test(text)){ $("#link").value = text; $("#paste").value=""; applyLink(); msg.className="err"; msg.textContent = "Bu bir link — şimdi linki açıp sayfanın metnini kopyalayın."; return; }
+  const textErr = t => { msg.className = "err"; msg.textContent = t; };
+  if (/^(https?:\/\/|www\.)\S+$/.test(text)){ $("#link").value = text; $("#paste").value = ""; msg.textContent = ""; applyLink(); return; }
+  if (text.length < 40){ textErr("Metin çok kısa. İlan sayfasındaki fiyat, km ve araç bilgilerini içeren yazıyı yapıştırın."); return; }
   pasteBusy = true;
   if (!sampleFn && aiReady()){
     msg.className = ""; msg.textContent = "Claude ilanı okuyor…"; $("#btn-paste").disabled = true;
@@ -1781,7 +1804,7 @@ async function fillFromText(){
   const done = applyParsed(o);
   const need = ["brand","model","year","km"].filter(k=>o[k]==null||o[k]==="");
   const names = {brand:"marka",model:"model",year:"yıl",km:"kilometre"};
-  if (!done.length){ msg.className="err"; msg.textContent = "Metinde araç bilgisi bulunamadı. Sayfanın tamamını (Ctrl+A) kopyaladığınızdan emin olun."; return; }
+  if (!done.length){ textErr("Bu metinde araç ilanı bilgisi bulunamadı. İlan sayfasındaki yazıyı kopyalayıp yapıştırın."); return; }
   msg.className = need.length ? "" : "ok";
   msg.textContent = `✓ ${done.length} alan dolduruldu: ${done.join(", ")}` + (need.length ? ` — eksik: ${need.map(k=>names[k]).join(", ")}` : " — kontrol edip analiz edin");
   afterFill();
@@ -1852,7 +1875,7 @@ async function fillFromImages(files){
     if (text.replace(/\s/g, "").length < 30){ msg.className = "err"; msg.textContent = "Görüntüde okunabilir yazı bulunamadı. İlanın bilgiler kısmının net bir ekran görüntüsünü seçin."; return; }
     $("#paste").value = text;
     await fillFromText();
-    if (/Ctrl\+A/.test(msg.textContent)) msg.textContent = "Görüntüde araç bilgisi bulunamadı. İlanın fiyat ve bilgilerinin göründüğü yerin ekran görüntüsünü seçin.";
+    if (/Bu metinde|Metin çok kısa/.test(msg.textContent)) msg.textContent = "Görüntüde araç bilgisi bulunamadı. İlanın fiyat ve bilgilerinin göründüğü yerin ekran görüntüsünü seçin.";
   } catch(e){
     msg.className = "err";
     msg.textContent = "Yazı tanıma yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.";
