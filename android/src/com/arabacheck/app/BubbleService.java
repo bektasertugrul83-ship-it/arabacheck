@@ -309,8 +309,9 @@ public class BubbleService extends Service {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(i);
         captures.clear();
-        badge.setVisibility(View.GONE);
-        pill.setVisibility(View.GONE);
+        // Ekranlar aktarıldı: baloncuk işini bitirdi, kapanır (dosyalar önbellekte kalır, sayfa okur)
+        running = false;
+        stopSelf();
     }
 
     /** Önceki oturumlardan kalan yakalamaları sil (yalnızca uygulamanın kendi önbelleği). */
