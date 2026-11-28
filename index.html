@@ -1876,7 +1876,7 @@ $("#paste-box").addEventListener("drop", e => { if (e.dataTransfer.files.length)
 const HAS_BUBBLE = !!(window.ArabaCheckApp && typeof ArabaCheckApp.startBubble === "function");
 function startBubble(url){ if (!HAS_BUBBLE) return; try { ArabaCheckApp.startBubble(url || ""); } catch {} }
 window.acBubbleState = function(on){
-  $("#bub-go").textContent = on ? "sahibinden'i aç" : "Baloncuğu başlat";
+  $("#bub-go").textContent = on ? "Baloncuk açık" : "Baloncuğu başlat";
   $("#bub-stop").classList.toggle("hidden", !on);
 };
 if (HAS_BUBBLE){

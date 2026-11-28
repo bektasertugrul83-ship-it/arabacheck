@@ -354,6 +354,8 @@ public class MainActivity extends Activity {
 
     /** İlanı (varsa) sahibinden uygulamasında, yoksa uygulamanın kendisini ya da siteyi aç. */
     private void openListingApp() {
+        // Yalnızca bir ilan linkiyle başlatıldıysa ilanı aç; ana ekrandan başlatınca ArabaCheck'te kal
+        if (bubbleUrl == null || !bubbleUrl.startsWith("http")) return;
         Intent i = null;
         if (bubbleUrl != null && bubbleUrl.startsWith("http")) {
             i = new Intent(Intent.ACTION_VIEW, Uri.parse(bubbleUrl));

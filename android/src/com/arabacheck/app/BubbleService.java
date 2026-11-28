@@ -225,7 +225,7 @@ public class BubbleService extends Service {
         pillLp.gravity = Gravity.TOP | Gravity.START;
         pill.setVisibility(View.GONE);
         wm.addView(pill, pillLp);
-        Toast.makeText(this, "Baloncuk hazır: ilanı açıp baloncuğa dokunun.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "Baloncuk hazır: sahibinden'de ilanı açıp baloncuğa dokunun.", Toast.LENGTH_LONG).show();
     }
 
     /** Sürükle, dokun (ekranı yakala), uzun bas (kapat). */
