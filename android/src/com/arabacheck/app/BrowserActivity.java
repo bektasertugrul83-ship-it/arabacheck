@@ -37,7 +37,7 @@ public class BrowserActivity extends Activity {
     private WebView web;
     private TextView title;
     private Button analyze;
-    private boolean auto, sent;
+    private boolean auto, autoOrig, sent, warnedLogin;
     private int autoTries;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -49,7 +49,7 @@ public class BrowserActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         String url = getIntent().getStringExtra(EXTRA_URL);
-        auto = getIntent().getBooleanExtra(EXTRA_AUTO, false);
+        auto = autoOrig = getIntent().getBooleanExtra(EXTRA_AUTO, false);
         if (TextUtils.isEmpty(url)) url = "https://www.sahibinden.com/kategori/otomobil";
 
         // Üst çubuk: kapat + sayfa başlığı
@@ -83,6 +83,7 @@ public class BrowserActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+                if (isSocialLogin(req.getUrl())) { warnSocialLogin(); return true; }
                 String sc = req.getUrl().getScheme();
                 // http(s) sayfalar burada kalsın; "uygulamada aç" (intent://, market://) yönlendirmelerini yok say
                 return !("http".equals(sc) || "https".equals(sc));
@@ -90,9 +91,12 @@ public class BrowserActivity extends Activity {
 
             @Override
             public void onPageFinished(WebView view, String u) {
+                if (u != null && isSocialLogin(Uri.parse(u))) { warnSocialLogin(); if (view.canGoBack()) view.goBack(); return; }
                 String t = view.getTitle();
                 title.setText(TextUtils.isEmpty(t) ? u : t);
-                if (auto && !sent) { autoTries = 0; handler.postDelayed(BrowserActivity.this::tryAuto, 1500); }
+                CookieManager.getInstance().flush();   // sahibinden/arabam girişi hatırlansın
+                // Paylaşımla açıldıysa her sayfa yüklenişinde (ör. girişten sonra ilana dönüldüğünde) yeniden dene
+                if (autoOrig && !sent) { auto = true; analyze.setText("İlan okunuyor…"); autoTries = 0; handler.removeCallbacksAndMessages(null); handler.postDelayed(BrowserActivity.this::tryAuto, 1500); }
             }
         });
 
@@ -157,7 +161,9 @@ public class BrowserActivity extends Activity {
             else {
                 auto = false;
                 analyze.setText("Bu ilanı analiz et");
-                Toast.makeText(this, "İlan otomatik okunamadı. Sayfa açılınca \"Bu ilanı analiz et\"e basın.", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, looksLikeLogin(text)
+                        ? "Site giriş istiyor. E-posta/telefon ve şifreyle giriş yapın; ilana dönünce otomatik okunur."
+                        : "İlan otomatik okunamadı. İlan açılınca \"Bu ilanı analiz et\"e basın.", Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -165,14 +171,41 @@ public class BrowserActivity extends Activity {
     private void extract(boolean manual) {
         web.evaluateJavascript("(function(){return document.body?document.body.innerText:''})()", value -> {
             String text = decode(value);
-            if (text.trim().length() < 80) {
-                Toast.makeText(this, "Sayfada okunacak ilan bilgisi bulunamadı.", Toast.LENGTH_LONG).show();
+            if (text.trim().length() < 80 || (!looksLikeListing(text) && looksLikeLogin(text))) {
+                Toast.makeText(this, looksLikeLogin(text)
+                        ? "Önce siteye giriş yapın (e-posta/telefon ve şifreyle), sonra ilanı açıp tekrar basın."
+                        : "Sayfada okunacak ilan bilgisi bulunamadı. İlan sayfasının açıldığından emin olun.", Toast.LENGTH_LONG).show();
                 return;
             }
             if (manual && !looksLikeListing(text))
                 Toast.makeText(this, "Bu bir ilan sayfası gibi görünmüyor; yine de deneniyor.", Toast.LENGTH_SHORT).show();
             deliver(text);
         });
+    }
+
+    /** Google / Facebook / Apple ile giriş: bu sağlayıcılar uygulama içi tarayıcıda girişe izin vermez. */
+    private static boolean isSocialLogin(Uri u) {
+        String h = u.getHost();
+        if (h == null) return false;
+        return h.equals("accounts.google.com") || h.endsWith(".facebook.com") || h.equals("facebook.com") || h.equals("appleid.apple.com");
+    }
+
+    private void warnSocialLogin() {
+        if (warnedLogin) return;
+        warnedLogin = true;
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Google / Facebook ile giriş desteklenmiyor")
+                .setMessage("Google ve Facebook, uygulamaların içindeki tarayıcıda hesabınıza giriş yapılmasına güvenlik nedeniyle izin vermiyor.\n\n"
+                        + "sahibinden'e e-posta veya telefon numarası ve şifrenizle giriş yapın. Google ile kayıt olduysanız sahibinden'in \"Şifremi unuttum\" "
+                        + "bölümünden e-postanıza şifre tanımlayabilirsiniz. Giriş bir kez yapılır, ArabaCheck hatırlar.")
+                .setPositiveButton("Tamam", (d, w) -> warnedLogin = false)
+                .show();
+    }
+
+    private static boolean looksLikeLogin(String t) {
+        if (t == null) return false;
+        String l = t.toLowerCase(java.util.Locale.forLanguageTag("tr"));
+        return l.contains("giriş yap") || l.contains("üye girişi") || l.contains("oturum aç") || l.contains("şifre");
     }
 
     private static boolean looksLikeListing(String t) {
@@ -207,6 +240,12 @@ public class BrowserActivity extends Activity {
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
+    }
+
+    @Override
+    protected void onPause() {
+        CookieManager.getInstance().flush();
+        super.onPause();
     }
 
     @Override

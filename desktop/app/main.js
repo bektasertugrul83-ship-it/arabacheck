@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell, Menu, ipcMain } = require("electron");
+const { app, BrowserWindow, shell, Menu, ipcMain, dialog } = require("electron");
 const path = require("path");
 let mainWin = null, listingWin = null;
 
@@ -27,6 +27,13 @@ function openListingWindow(url, auto){
     } catch {}
     if (tries < 6) setTimeout(tryAuto, 1500);
   };
+  // Google / Facebook / Apple, gömülü pencerede hesaba girişe izin vermez: boş sayfa yerine açıklama göster
+  const social = u => { try { const h = new URL(u).hostname; return h === "accounts.google.com" || h === "facebook.com" || h.endsWith(".facebook.com") || h === "appleid.apple.com"; } catch { return false; } };
+  const warn = () => dialog.showMessageBox(w, { type: "info", title: "Google / Facebook ile giriş desteklenmiyor",
+    message: "Google ve Facebook, uygulama içindeki pencerede hesabınıza giriş yapılmasına güvenlik nedeniyle izin vermiyor.",
+    detail: "sahibinden'e e-posta veya telefon numarası ve şifrenizle giriş yapın. Google ile kayıt olduysanız \"Şifremi unuttum\" ile e-postanıza şifre tanımlayabilirsiniz. Giriş bir kez yapılır, ArabaCheck hatırlar." });
+  w.webContents.on("will-navigate", (e, u) => { if (social(u)) { e.preventDefault(); warn(); } });
+  w.webContents.on("will-redirect", (e, u) => { if (social(u)) { e.preventDefault(); warn(); } });
   w.webContents.on("did-finish-load", () => {
     w.webContents.executeJavaScript(BTN_JS).catch(() => {});
     if (auto && !sent) { tries = 0; setTimeout(tryAuto, 1500); }
