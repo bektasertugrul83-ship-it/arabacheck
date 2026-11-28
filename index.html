@@ -3057,7 +3057,7 @@ function appChrome(v){
   $("#ab-back").classList.toggle("hidden", v!=="result");
   $("#ab-logo").classList.toggle("hidden", v==="result");
   $("#ab-share").classList.toggle("hidden", v!=="result");
-  $("#ab-new").classList.toggle("hidden", v==="home");
+  $("#ab-new").classList.add("hidden");   // yeni analiz: rapordaki "Yeni analiz yap" düğmesi
   const tab = v==="result" ? "home" : v;
   $$("#tabbar [data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
   $("#tb-badge").textContent = cmpList().length || "";
