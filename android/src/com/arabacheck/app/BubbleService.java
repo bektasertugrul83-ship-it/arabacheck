@@ -322,6 +322,13 @@ public class BubbleService extends Service {
         for (File f : fs) if (f.lastModified() < cut && !captures.contains(f.getAbsolutePath())) f.delete();
     }
 
+    /** ArabaCheck son uygulamalar listesinden kaydırılıp kapatılınca baloncuk da kapanır. */
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        stopSelf();
+        super.onTaskRemoved(rootIntent);
+    }
+
     @Override
     public void onDestroy() {
         running = false;

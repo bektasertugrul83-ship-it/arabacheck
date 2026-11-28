@@ -434,15 +434,25 @@ public class MainActivity extends Activity {
         fileCallback = null;
     }
 
+    /** Uygulama gerçekten kapanınca (geri ile çıkış / görevin kapatılması) baloncuk da kapanır. */
+    @Override
+    protected void onDestroy() {
+        if (isFinishing() && BubbleService.running) stopService(new Intent(this, BubbleService.class));
+        super.onDestroy();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) { web.goBack(); return; }
+        // Android 12+ geri tuşu uygulamayı yalnızca arka plana alır; ana ekrandan geri = kapat
+        if (BubbleService.running) stopService(new Intent(this, BubbleService.class));
+        super.onBackPressed();
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         web.saveState(out);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
-    }
 }
