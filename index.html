@@ -350,17 +350,35 @@ html.app .fill-note.show{display:block}
 .rd-chips span.w{background:var(--warn-bg);border-color:transparent;color:var(--warn)}
 .rd-go{width:100%;justify-content:center;height:56px;font-size:16.5px}
 .rd-edit{display:block;width:100%;margin-top:8px;padding:12px;font-size:14px;font-weight:700;color:var(--n700)}
-.bub-card{margin:0 0 16px;padding:18px;border-radius:20px;background:linear-gradient(135deg,#0E2357,#081530);color:#fff;box-shadow:0 10px 30px rgba(8,21,48,.25)}
+.bub-card{margin:0 0 22px;padding:18px;border-radius:22px;background:linear-gradient(140deg,#17337A 0%,#0C1C48 70%);color:#fff;border:1px solid rgba(157,187,255,.22);box-shadow:0 14px 36px rgba(0,0,0,.28)}
+.bub-tag{display:inline-block!important;margin-bottom:6px;padding:3px 9px;border-radius:99px;background:rgba(22,176,122,.18);color:#5BE0AE!important;font-size:11.5px!important;font-weight:800;letter-spacing:.02em}
+.bub-how{margin-top:12px;font-size:13.5px;color:#C9D4EE}
+.bub-how summary{cursor:pointer;color:#9DBBFF;font-weight:700;list-style:none;padding:4px 0}
+.bub-how summary::-webkit-details-marker{display:none}
+.bub-how summary::after{content:" ▾"}
+.bub-how[open] summary::after{content:" ▴"}
+.bub-how ol{margin:8px 0 6px;padding-left:20px;line-height:1.6}
+.bub-how b{color:#fff}
+.bub-how small{display:block;color:#8FA0C7;font-size:12px}
+.alt-h{display:none}
+.alt-grid{display:none}
+html.app .alt-h.app-only{display:block;margin:0 2px 10px;color:#8FA0C7;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+html.app .alt-grid.app-only{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.alt-t{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#fff;text-align:left}
+.alt-t:active{background:rgba(255,255,255,.12)}
+.alt-t i{width:38px;height:38px;border-radius:11px;background:rgba(157,187,255,.14);color:#C9D8FF;display:grid;place-items:center;margin-bottom:8px}
+.alt-t b{font-size:14.5px}
+.alt-t span{font-size:12.5px;color:#8FA0C7}
+html.app.v-home:not(.hs-bilgi) body{background:var(--n900)}
+html.app.v-home:not(.hs-bilgi) .legal{background:transparent;border:0;color:#6F7FA6}
+html.app.v-home:not(.hs-bilgi) .legal a{color:#9AA9CC}
 .bub-top{display:flex;gap:14px;align-items:flex-start}
 .bub-top b{display:block;font-size:17px;margin-bottom:3px}
 .bub-top span{font-size:13.5px;color:#B7C4E3;line-height:1.45}
 .bub-ic{flex:none;width:46px;height:46px;border-radius:50%;background:#16B07A;display:grid;place-items:center;box-shadow:0 0 0 6px rgba(22,176,122,.18)}
-.bub-steps{margin:14px 0 14px;padding-left:20px;font-size:13.5px;line-height:1.55;color:#DCE4F5}
-.bub-steps b{color:#fff}
-.bub-foot{display:flex;gap:10px}
+.bub-foot{display:flex;gap:10px;margin-top:16px}
 .bub-go{flex:1;justify-content:center;height:52px;background:#fff!important;color:#081530!important}
 .bub-stop{padding:0 18px;border-radius:14px;border:1px solid rgba(255,255,255,.3);color:#fff;font-weight:700}
-.bub-note{display:block;margin-top:10px;font-size:12px;color:#8FA0C7;line-height:1.4}
 .sv-alt{display:block;margin:10px auto 0;padding:8px 12px;font-size:13.5px;font-weight:700;color:#B7C4E3;text-decoration:underline}
 .legal{max-width:860px;margin:10px auto 0;padding:0 4px;text-align:center;font-size:12.5px;color:var(--ink3)}
 .legal p{margin:6px 0}
@@ -505,18 +523,23 @@ html.app .cmp-bar{display:none!important}
 html.app .nav,html.app footer,html.app .features,html.app .hero-inner>.pill,html.app .hero .lead,html.app .trust,html.app .steps,html.app .back,html.app .pb-steps,html.app .link-hint:empty{display:none!important}
 html.app .wrap{padding:0 14px}
 /* Ana ekran */
-html.app .hero{padding-bottom:58px;background:var(--n900)}
+html.app .hero{padding-bottom:28px;background:var(--n900)}
 html.app .hero:after{display:none}
 html.app .hero-inner{padding-top:14px;text-align:left}
 html.app .hero h1{font-size:23px;margin:0 2px 2px;line-height:1.2}
 html.app .hero h1 br{display:none}
 html.app .app-sub{display:block;color:#9AA9CC;font-size:14px;margin:0 2px 14px}
 html.app .paste-box{margin:0;display:flex;flex-direction:column;border-style:solid;border-color:rgba(255,255,255,.14);padding:16px}
-html.app .ocr-row{order:-1;margin:0 0 4px;padding:0;border:0;flex-direction:column;align-items:stretch}
+html.app .ocr-row{display:none!important}
 html.app .ocr-row>div{display:none}
 html.app .ocr-btn{width:100%;justify-content:center;height:54px;font-size:15.5px;border-radius:14px}
 html.app .ocr-prog{order:0}
-html.app .pb-head{order:1;margin-top:12px}
+html.app .pb-head{order:1;margin-top:0}
+html.app .pb-head span{display:none}
+html.app .ai-row{order:9;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.1)}
+html.app .ai-row{flex-wrap:nowrap}
+html.app .ai-row>span{flex:1;line-height:1.35}
+html.app .ai-row button{flex:none}
 html.app .pb-head b{font-size:14px}
 html.app #paste,html.app #btn-paste{display:none}
 html.app .paste-box.txt #paste{display:block;margin-top:10px}
@@ -665,7 +688,7 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
       <div class="hero-inner">
         <div class="pill">Türkiye ikinci el piyasası için akıllı ekspertiz ön raporu</div>
         <h1>Almadan önce <em>bilin.</em><br>Pişman olmadan alın.</h1>
-        <p class="app-sub app-only">İlanın ekran görüntülerini seçin, bilgiler otomatik dolsun.</p>
+        <p class="app-sub app-only">İlanı ekleyin, fiyatı ve riskleri saniyeler içinde görün.</p>
         <p class="lead">İlan linkini yapıştırın veya araç bilgilerini girin. ArabaCheck fiyatı, kronik sorunları, satın alma riskini ve piyasa değerini saniyeler içinde analiz etsin.</p>
 
         <div class="link-box">
@@ -677,12 +700,20 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
 
         <div class="bub-card hidden" id="bub-card">
           <div class="bub-top">
-            <div class="bub-ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></svg></div>
-            <div><b>ArabaCheck baloncuğu</b><span>sahibinden'de ilana bakarken tek dokunuşla okuyun — ekran görüntüsü almanıza gerek yok.</span></div>
+            <div class="bub-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></svg></div>
+            <div><span class="bub-tag">En kolayı</span><b>Baloncukla oku</b><span>sahibinden'de ilanı açın, baloncuğa dokunun — rapor hazır.</span></div>
           </div>
-          <ol class="bub-steps"><li><b>Baloncuğu başlat</b>'a basın, izinleri onaylayın</li><li>sahibinden'de ilanı açın, <b>baloncuğa dokunun</b> (gerekirse kaydırıp bir daha)</li><li><b>Analiz et</b>'e basın — rapor açılır, baloncuk kapanır</li></ol>
           <div class="bub-foot"><button type="button" class="btn-main bub-go" id="bub-go">Baloncuğu başlat</button><button type="button" class="bub-stop hidden" id="bub-stop">Kapat</button></div>
-          <small class="bub-note">Ekran yalnızca baloncuğa dokunduğunuz anda ve cihazınızda yakalanır. "Analiz et"ten sonra ya da uzun basınca baloncuk kapanır.</small>
+          <details class="bub-how"><summary>Nasıl çalışır?</summary>
+            <ol><li><b>Baloncuğu başlat</b>'a basın, izinleri onaylayın</li><li>sahibinden'de ilanı açıp <b>baloncuğa dokunun</b> (gerekirse kaydırıp bir daha)</li><li><b>Analiz et</b>'e basın — rapor açılır, baloncuk kapanır</li></ol>
+            <small>Ekran yalnızca baloncuğa dokunduğunuz anda ve cihazınızda yakalanır.</small>
+          </details>
+        </div>
+
+        <div class="alt-h app-only" id="alt-h">Diğer yollar</div>
+        <div class="alt-grid app-only">
+          <button type="button" class="alt-t" id="alt-ocr"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 0 1 2-2h1.5l1.2-1.8A1 1 0 0 1 9.5 4h5a1 1 0 0 1 .8.4L16.5 6H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12.5" r="3.5" stroke="currentColor" stroke-width="2"/></svg></i><b>Ekran görüntüsü</b><span>Galeriden seçin</span></button>
+          <button type="button" class="alt-t" id="alt-manual"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></i><b>Elle gir</b><span>Bilgileri yazın</span></button>
         </div>
 
         <div class="paste-box" id="paste-box">
@@ -3060,7 +3091,9 @@ if (APP){
   const _render = render;
   render = function(r){ _render(r); histUpsert(r); };
   $(".hero h1").innerHTML = "Hangi aracı <em>inceliyorsunuz?</em>";
-  $(".pb-head b").textContent = "Ya da ilan linki / metni ile";
+  $(".pb-head b").textContent = "İlan linki veya metni";
+  $("#alt-ocr").addEventListener("click", () => $("#ocr-file").click());
+  $("#alt-manual").addEventListener("click", () => setHomeTab("bilgi"));
   $(".pb-head span").textContent = "Link yalnızca marka ve modeli bulur; tüm bilgiler için ekran görüntüsü en kolayıdır.";
   const tg = document.createElement("button"); tg.type = "button"; tg.className = "pb-toggle"; tg.textContent = "Metin yapıştırarak doldur";
   tg.addEventListener("click", ()=>{ const on = $("#paste-box").classList.toggle("txt"); tg.textContent = on ? "Metin kutusunu gizle" : "Metin yapıştırarak doldur"; if (on) $("#paste").focus(); });
