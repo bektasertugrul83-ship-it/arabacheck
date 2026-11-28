@@ -305,6 +305,11 @@ public class MainActivity extends Activity {
     private void beginBubble(String url) {
         bubbleUrl = (url == null || url.trim().isEmpty()) ? null : url.trim();
         if (BubbleService.running) { openListingApp(); return; }
+        if (BubbleService.ready) {   // oturum açık: izin sormadan baloncuğu geri getir
+            startService(new Intent(this, BubbleService.class).setAction(BubbleService.ACTION_SHOW));
+            web.postDelayed(this::openListingApp, 300);
+            return;
+        }
         if (android.os.Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) {
             new android.app.AlertDialog.Builder(this)
                     .setTitle("Baloncuk için izin")
@@ -326,7 +331,11 @@ public class MainActivity extends Activity {
         }
         android.media.projection.MediaProjectionManager mpm = (android.media.projection.MediaProjectionManager) getSystemService(Context.MEDIA_PROJECTION_SERVICE);
         try {
-            startActivityForResult(mpm.createScreenCaptureIntent(), REQ_PROJ);
+            // Android 14+: "Tek uygulama / Tüm ekran" seçimi olmadan doğrudan tüm ekran (tek dokunuşla onay)
+            Intent cap = android.os.Build.VERSION.SDK_INT >= 34
+                    ? mpm.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay())
+                    : mpm.createScreenCaptureIntent();
+            startActivityForResult(cap, REQ_PROJ);
         } catch (Exception e) {
             android.widget.Toast.makeText(this, "Bu cihaz ekran yakalamayı desteklemiyor.", android.widget.Toast.LENGTH_LONG).show();
         }
@@ -437,7 +446,7 @@ public class MainActivity extends Activity {
     /** Uygulama gerçekten kapanınca (geri ile çıkış / görevin kapatılması) baloncuk da kapanır. */
     @Override
     protected void onDestroy() {
-        if (isFinishing() && BubbleService.running) stopService(new Intent(this, BubbleService.class));
+        if (isFinishing() && BubbleService.ready) stopService(new Intent(this, BubbleService.class));
         super.onDestroy();
     }
 
@@ -454,7 +463,7 @@ public class MainActivity extends Activity {
     private void nativeBack() {
         if (web.canGoBack()) { web.goBack(); return; }
         // Android 12+ geri tuşu uygulamayı yalnızca arka plana alır; ana ekrandan geri = kapat
-        if (BubbleService.running) stopService(new Intent(this, BubbleService.class));
+        if (BubbleService.ready) stopService(new Intent(this, BubbleService.class));
         super.onBackPressed();
     }
 

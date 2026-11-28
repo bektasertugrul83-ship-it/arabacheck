@@ -47,12 +47,16 @@ import java.util.ArrayList;
 public class BubbleService extends Service {
     public static final String ACTION_START = "com.arabacheck.bubble.START";
     public static final String ACTION_STOP = "com.arabacheck.bubble.STOP";
+    /** Ekran yakalama oturumu açıkken baloncuğu yeniden göster (yeniden izin sormadan). */
+    public static final String ACTION_SHOW = "com.arabacheck.bubble.SHOW";
     public static final String EXTRA_CODE = "code";
     public static final String EXTRA_DATA = "data";
     private static final String CHANNEL = "bubble";
     private static final int NOTIF_ID = 7;
     private static final String NAVY = "#081530";
     public static volatile boolean running = false;
+    /** Ekran yakalama oturumu açık mı (baloncuk gizli olsa bile). Uygulama kapanınca biter. */
+    public static volatile boolean ready = false;
 
     private WindowManager wm;
     private View bubble;
@@ -77,6 +81,13 @@ public class BubbleService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) return START_NOT_STICKY;
         if (ACTION_STOP.equals(intent.getAction())) { stopSelf(); return START_NOT_STICKY; }
+        if (ACTION_SHOW.equals(intent.getAction())) {
+            if (projection == null) { stopSelf(); return START_NOT_STICKY; }
+            if (bubble == null) showBubble();
+            running = true;
+            notifyState(false);
+            return START_NOT_STICKY;
+        }
         if (!ACTION_START.equals(intent.getAction())) return START_NOT_STICKY;
 
         // Android 14: ekran yansıtma, ön plan hizmeti "mediaProjection" türüyle başladıktan sonra alınmalı
@@ -106,11 +117,19 @@ public class BubbleService extends Service {
         }
         if (bubble == null) showBubble();
         running = true;
+        ready = true;
         clearOldCaptures();
         return START_NOT_STICKY;
     }
 
-    private Notification buildNotification() {
+    private void notifyState(boolean hidden) {
+        NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        nm.notify(NOTIF_ID, buildNotification(hidden));
+    }
+
+    private Notification buildNotification() { return buildNotification(false); }
+
+    private Notification buildNotification(boolean hidden) {
         NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
         if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, "ArabaCheck baloncuğu", NotificationManager.IMPORTANCE_LOW);
@@ -122,8 +141,9 @@ public class BubbleService extends Service {
         PendingIntent open = PendingIntent.getActivity(this, 2, new Intent(this, MainActivity.class), piFlags);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.ic_menu_camera)
-                .setContentTitle("ArabaCheck baloncuğu açık")
-                .setContentText("İlanı açın, baloncuğa dokunun. Ekran yalnızca dokununca yakalanır.")
+                .setContentTitle(hidden ? "ArabaCheck hazır" : "ArabaCheck baloncuğu açık")
+                .setContentText(hidden ? "Yeni ilan için uygulamada Baloncuğu başlat'a basın; izin tekrar sorulmaz."
+                        : "İlanı açın, baloncuğa dokunun. Ekran yalnızca dokununca yakalanır.")
                 .setContentIntent(open)
                 .setOngoing(true)
                 .addAction(new Notification.Action.Builder(null, "Kapat", stop).build());
@@ -309,9 +329,17 @@ public class BubbleService extends Service {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(i);
         captures.clear();
-        // Ekranlar aktarıldı: baloncuk işini bitirdi, kapanır (dosyalar önbellekte kalır, sayfa okur)
+        // Ekranlar aktarıldı: baloncuk gizlenir. Yakalama oturumu uygulama kapanana kadar açık kalır,
+        // böylece sonraki ilanda "Ekranınız paylaşılsın mı?" yeniden sorulmaz.
+        hideBubble();
         running = false;
-        stopSelf();
+        notifyState(true);
+    }
+
+    private void hideBubble() {
+        try { if (bubble != null) wm.removeView(bubble); } catch (Exception ignored) { }
+        try { if (pill != null) wm.removeView(pill); } catch (Exception ignored) { }
+        bubble = null; pill = null; badge = null;
     }
 
     /** Önceki oturumlardan kalan yakalamaları sil (yalnızca uygulamanın kendi önbelleği). */
@@ -333,6 +361,7 @@ public class BubbleService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        ready = false;
         handler.removeCallbacksAndMessages(null);
         try { if (bubble != null) wm.removeView(bubble); } catch (Exception ignored) { }
         try { if (pill != null) wm.removeView(pill); } catch (Exception ignored) { }
