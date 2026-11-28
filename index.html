@@ -1104,7 +1104,7 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
     <div class="sv-steps" id="sv-steps"></div>
     <div class="sv-btns"><button type="button" class="sv-ghost" id="sv-close">Vazgeç</button><button type="button" class="sv-main hidden" id="sv-act"></button></div>
     <button type="button" class="sv-alt hidden" id="sv-alt">Ekran görüntüsü seç</button>
-    <p class="sv-foot">Okuma yalnızca bu ilan için ve cihazınızda yapılır.</p>
+    <p class="sv-foot" id="sv-foot-x">Okuma yalnızca bu ilan için ve cihazınızda yapılır.</p>
   </div>
 </div>
 <div id="ready" class="ready hidden" role="dialog" aria-label="Bilgiler hazır">
@@ -1852,6 +1852,7 @@ async function fillFromImages(files){
     if (text.replace(/\s/g, "").length < 30){ msg.className = "err"; msg.textContent = "Görüntüde okunabilir yazı bulunamadı. İlanın bilgiler kısmının net bir ekran görüntüsünü seçin."; return; }
     $("#paste").value = text;
     await fillFromText();
+    if (/Ctrl\+A/.test(msg.textContent)) msg.textContent = "Görüntüde araç bilgisi bulunamadı. İlanın fiyat ve bilgilerinin göründüğü yerin ekran görüntüsünü seçin.";
   } catch(e){
     msg.className = "err";
     msg.textContent = "Yazı tanıma yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.";
@@ -1859,7 +1860,10 @@ async function fillFromImages(files){
     lab.classList.remove("busy"); prog.classList.add("hidden"); $("#ocr-file").value = "";
   }
 }
-$("#ocr-file").addEventListener("change", e => fillFromImages(e.target.files));
+$("#ocr-file").addEventListener("change", async e => {
+  await fillFromImages(e.target.files);
+  if (APP && nothingRead() && $("#pb-msg").classList.contains("err")){ resetForm(); SV.show("nolist"); }
+});
 // Panodaki ekran görüntüsünü yapıştır (Windows: Win+Shift+S → Ctrl+V)
 document.addEventListener("paste", e => {
   const files = [...(e.clipboardData && e.clipboardData.files || [])].filter(f => /^image\//.test(f.type));
@@ -1910,6 +1914,22 @@ const SV = {
       }
       return;
     }
+    if (state === "nolist"){
+      o.classList.add("still");
+      $("#sv-title").textContent = "Bu bir ilan değil gibi";
+      $("#sv-sub").textContent = "Görüntüde fiyat, kilometre ya da araç bilgisi bulunamadı. Rapor hazırlanmadı.";
+      $("#sv-steps").innerHTML = (HAS_BUBBLE
+          ? ["sahibinden'de <b>ilanın kendisini</b> açın", "Fiyat ve km'nin göründüğü yerde <b>baloncuğa dokunun</b>", "Hasar bilgisi aşağıdaysa kaydırıp <b>bir daha dokunun</b>"]
+          : ["İlanın <b>fiyat ve bilgilerinin</b> göründüğü yerin ekran görüntüsünü alın", "Gerekirse 2–3 ekran görüntüsü seçin", "Ya da bilgileri <b>elle girin</b>"])
+        .map((t, i) => `<div class="sv-st num"><i>${i + 1}</i><span>${t}</span></div>`).join("");
+      $("#sv-close").textContent = "Tamam";
+      $("#sv-act").textContent = HAS_BUBBLE ? "Baloncukla tekrar dene" : "Başka görüntü seç"; $("#sv-act").classList.remove("hidden");
+      $("#sv-alt").textContent = "Bilgileri elle gir"; $("#sv-alt").classList.remove("hidden");
+      $("#sv-foot-x").classList.add("hidden");
+      return;
+    }
+    $("#sv-foot-x").classList.remove("hidden");
+    $("#sv-alt").textContent = "Ekran görüntüsü seç";
     $("#sv-title").textContent = "İlan okunuyor";
     $("#sv-sub").textContent = "Birkaç saniye sürer. Bilgiler okununca rapor kendiliğinden açılır.";
     const labels = state === "images" ? ["Ekran görüntüleri alındı", "Fiyat, km ve hasar bilgileri okunuyor", "Rapor hazırlanıyor"]
@@ -1926,13 +1946,19 @@ const SV = {
 $("#sv-close").addEventListener("click", () => SV.hide());
 $("#sv-act").addEventListener("click", () => {
   const url = SV.url; SV.hide();
-  if (HAS_BUBBLE && $("#sv-act").textContent === "Baloncukla oku"){ startBubble(url); return; }
+  if (HAS_BUBBLE && /^Baloncukla/.test($("#sv-act").textContent)){ startBubble(url); return; }
   $("#ocr-file").click();
 });
-$("#sv-alt").addEventListener("click", () => { SV.hide(); $("#ocr-file").click(); });
+$("#sv-alt").addEventListener("click", () => {
+  const manual = /elle/.test($("#sv-alt").textContent); SV.hide();
+  if (manual) showForm(); else $("#ocr-file").click();
+});
+// Okumadan hiçbir temel bilgi çıkmadıysa (ilan dışı görüntü): rapor/form yerine açıklama ekranı
+function nothingRead(){ return !["#brand","#model","#year","#km","#price"].some(sel => String($(sel).value || "").trim()); }
 // Paylaşım sonrası: zorunlu bilgiler tamamsa formu beklemeden raporu aç; eksikse formda göster
 async function afterSharedFill(){
   if (!SV.active){ showForm(); return; }   // kullanıcı "Vazgeç" dedi: rapor açılmaz, form dolu kalır
+  if (nothingRead()){ resetForm(); SV.show("nolist"); return; }
   const ok = $("#brand").value.trim() && $("#model").value.trim() && $("#year").value && $("#km").value.trim();
   if (!ok){ SV.hide(); showForm(); toast("Eksik bilgileri tamamlayıp analiz edin"); return; }
   SV.step(3);
