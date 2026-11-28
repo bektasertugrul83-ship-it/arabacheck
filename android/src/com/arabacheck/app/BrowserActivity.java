@@ -38,6 +38,10 @@ public class BrowserActivity extends Activity {
     private TextView title;
     private Button analyze;
     private boolean auto, autoOrig, sent, warnedLogin;
+    /** Paylaşımla açılınca sayfanın önünde gösterilen "İlan okunuyor" ekranı (assets/aktariliyor.html). */
+    private WebView overlay;
+    private boolean overlayReady, overlayDismissed;
+    private String overlayState = "setStep(1)";
     private int autoTries;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -96,7 +100,11 @@ public class BrowserActivity extends Activity {
                 title.setText(TextUtils.isEmpty(t) ? u : t);
                 CookieManager.getInstance().flush();   // sahibinden/arabam girişi hatırlansın
                 // Paylaşımla açıldıysa her sayfa yüklenişinde (ör. girişten sonra ilana dönüldüğünde) yeniden dene
-                if (autoOrig && !sent) { auto = true; analyze.setText("İlan okunuyor…"); autoTries = 0; handler.removeCallbacksAndMessages(null); handler.postDelayed(BrowserActivity.this::tryAuto, 1500); }
+                if (autoOrig && !sent) {
+                    auto = true; analyze.setText("İlan okunuyor…"); autoTries = 0;
+                    if (!overlayDismissed) setOverlay("setStep(2)");
+                    handler.removeCallbacksAndMessages(null); handler.postDelayed(BrowserActivity.this::tryAuto, 1500);
+                }
             }
         });
 
@@ -125,11 +133,28 @@ public class BrowserActivity extends Activity {
         bottomSpace.setBackgroundColor(Color.WHITE);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout outer = new FrameLayout(this);
         root.addView(topSpace, new LinearLayout.LayoutParams(-1, 0));
         root.addView(bar, new LinearLayout.LayoutParams(-1, dp(56)));
         root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
         root.addView(bottomSpace, new LinearLayout.LayoutParams(-1, 0));
-        setContentView(root);
+        outer.addView(root, new FrameLayout.LayoutParams(-1, -1));
+        if (auto) {
+            overlay = new WebView(this);
+            overlay.setBackgroundColor(Color.parseColor(NAVY));
+            overlay.getSettings().setJavaScriptEnabled(true);
+            overlay.addJavascriptInterface(new OverlayBridge(), "OverlayBridge");
+            overlay.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView v, String u) { overlayReady = true; overlay.evaluateJavascript(overlayState, null); }
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            });
+            String host = Uri.parse(url).getHost();
+            overlay.loadUrl("file:///android_asset/aktariliyor.html?host=" + Uri.encode(host == null ? "" : host));
+            outer.addView(overlay, new FrameLayout.LayoutParams(-1, -1));
+        }
+        setContentView(outer);
         getWindow().setStatusBarColor(Color.parseColor(NAVY));
         root.setOnApplyWindowInsetsListener((View v, WindowInsets insets) -> {
             int top, bottom;
@@ -150,14 +175,46 @@ public class BrowserActivity extends Activity {
         web.loadUrl(url);
     }
 
+    /** Okuma ekranından gelen düğmeler. */
+    public class OverlayBridge {
+        @android.webkit.JavascriptInterface
+        public void showPage() { runOnUiThread(() -> { overlayDismissed = true; if (overlay != null) overlay.setVisibility(View.GONE); }); }
+        @android.webkit.JavascriptInterface
+        public void cancel() { runOnUiThread(BrowserActivity.this::finish); }
+    }
+
+    private void setOverlay(String js) {
+        overlayState = js;
+        if (overlay != null && overlayReady) overlay.evaluateJavascript(js, null);
+    }
+
+    private void showOverlay(String js) {
+        if (overlay == null) return;
+        setOverlay(js);
+        overlay.setVisibility(View.VISIBLE);
+    }
+
     /** Paylaşımla açıldıysa: ilan içeriği yüklenene kadar birkaç kez dene. */
     private void tryAuto() {
         if (sent || isFinishing()) return;
         autoTries++;
         web.evaluateJavascript("(function(){return document.body?document.body.innerText:''})()", value -> {
             String text = decode(value);
-            if (looksLikeListing(text)) { deliver(text); return; }
+            if (looksLikeListing(text)) {
+                showOverlay("setStep(3)");                    // girişten sonra bulunduysa ekran yeniden görünür
+                final String t = text;
+                handler.postDelayed(() -> deliver(t), 600);
+                return;
+            }
+            // Giriş sayfası: adres giriş sayfası olmalı ya da birkaç denemedir ilan değil giriş metni görünüyor olmalı
+            // (ilan sayfalarının üst menüsünde de "Giriş Yap" yazdığı için yalnızca metne bakılmaz)
+            if (!overlayDismissed && overlay != null && (isLoginUrl(web.getUrl()) || (autoTries >= 3 && looksLikeLogin(text)))) { setOverlay("setLogin()"); return; }
             if (autoTries < 6) handler.postDelayed(this::tryAuto, 1500);
+            else if (overlay != null && !overlayDismissed) {
+                auto = false;
+                analyze.setText("Bu ilanı analiz et");
+                setOverlay("setFail()");
+            }
             else {
                 auto = false;
                 analyze.setText("Bu ilanı analiz et");
@@ -200,6 +257,12 @@ public class BrowserActivity extends Activity {
                         + "bölümünden e-postanıza şifre tanımlayabilirsiniz. Giriş bir kez yapılır, ArabaCheck hatırlar.")
                 .setPositiveButton("Tamam", (d, w) -> warnedLogin = false)
                 .show();
+    }
+
+    private static boolean isLoginUrl(String u) {
+        if (u == null) return false;
+        String l = u.toLowerCase(java.util.Locale.ROOT);
+        return l.contains("/giris") || l.contains("login") || l.contains("signin") || l.contains("uye-girisi") || l.contains("oturum");
     }
 
     private static boolean looksLikeLogin(String t) {
@@ -251,6 +314,7 @@ public class BrowserActivity extends Activity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
+        if (overlay != null) overlay.destroy();
         web.destroy();
         super.onDestroy();
     }

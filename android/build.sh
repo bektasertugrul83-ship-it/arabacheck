@@ -12,7 +12,7 @@ rm -rf "$OUT" && mkdir -p "$OUT/classes" "$OUT/dex"
 # Web sayfasının en güncel hâlini uygulamaya kopyala
 EDITION="${EDITION:-personal}"
 cp ../index.html assets/index.html
-cp ../gizlilik.html ../kvkk.html assets/
+cp ../gizlilik.html ../kvkk.html ../aktariliyor.html assets/
 printf '%s' "$EDITION" > assets/edition.txt
 if [ "$EDITION" = "release" ]; then
   sed -i 's|<!--AC_EDITION-->|<script>window.AC_EDITION="release"</script>|' assets/index.html

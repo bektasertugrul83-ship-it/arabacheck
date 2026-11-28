@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>İlan okunuyor — ArabaCheck</title>
+<style>
+:root{--n950:#040A1C;--n900:#081530;--n800:#10244D;--ice:#9DBBFF;--txt:#E6ECFA;--mut:#9AA9CC;--ok:#3DDC97;--warn:#F5B44A}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Manrope,-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;color:var(--txt);-webkit-font-smoothing:antialiased;
+  background:radial-gradient(900px 520px at 85% -10%,#1C3A78 0%,transparent 60%),radial-gradient(700px 480px at 0% 110%,#0F2556 0%,transparent 60%),var(--n900);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 22px;user-select:none;-webkit-user-select:none;overflow:hidden}
+body:after{content:"";position:fixed;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at 50% 30%,#000 25%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 30%,#000 25%,transparent 70%);pointer-events:none}
+.box{position:relative;z-index:1;width:100%;max-width:380px;text-align:center}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em;margin-bottom:34px}
+.brand i{width:34px;height:34px;border-radius:10px;background:#fff;display:grid;place-items:center}
+.brand span{color:var(--ice)}
+.ring{position:relative;width:118px;height:118px;margin:0 auto 22px}
+.ring > svg{position:absolute;inset:0}
+.ring .spin{animation:spin 1.25s linear infinite;transform-origin:50% 50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ring .car{position:absolute;inset:0;display:grid;place-items:center}
+.ring .car div{width:62px;height:62px;border-radius:18px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);display:grid;place-items:center}
+body.s-login .spin,body.s-fail .spin{display:none}
+h1{font-size:23px;font-weight:800;letter-spacing:-.02em;margin-bottom:8px}
+.sub{color:var(--mut);font-size:14.5px;line-height:1.5;min-height:44px}
+.host{display:inline-flex;align-items:center;gap:7px;margin:14px 0 26px;padding:7px 13px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.13);font-size:13px;font-weight:700;color:#D6E0F7}
+.host:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(61,220,151,.15)}
+.steps{text-align:left;display:grid;gap:12px;padding:18px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+.st{display:flex;align-items:center;gap:12px;font-size:14.5px;font-weight:600;color:#6F7FA6;transition:color .3s}
+.st i{width:24px;height:24px;flex:none;border-radius:50%;border:1.5px solid #34466F;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;transition:all .3s}
+.st.now{color:var(--txt)}
+.st.now i{border-color:var(--ice);box-shadow:0 0 0 4px rgba(157,187,255,.15)}
+.st.now i:after{content:"";width:8px;height:8px;border-radius:50%;background:var(--ice);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+.st.done{color:var(--txt)}
+.st.done i{background:var(--ok);border-color:var(--ok);color:var(--n900)}
+.st.done i:after{content:"✓"}
+.alert{display:none;margin-top:16px;padding:14px 16px;border-radius:14px;text-align:left;font-size:13.5px;line-height:1.5;background:rgba(245,180,74,.12);border:1px solid rgba(245,180,74,.35);color:#F7D9A5}
+body.s-login .alert,body.s-fail .alert{display:block}
+.btns{display:flex;gap:10px;margin-top:22px}
+.btns button{flex:1;height:50px;border-radius:14px;border:0;font:700 15px Manrope,-apple-system,system-ui,sans-serif;cursor:pointer}
+.b-main{background:#fff;color:var(--n900)}
+.b-ghost{background:rgba(255,255,255,.08);color:#D6E0F7;border:1px solid rgba(255,255,255,.16)!important}
+#b-show{display:none}
+body.s-login #b-show,body.s-fail #b-show{display:block}
+.foot{margin-top:18px;font-size:12px;color:#6F7FA6}
+</style>
+</head>
+<body class="s-run">
+<div class="box">
+  <div class="brand"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M4 15l1.6-4.8A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.2L20 15v3a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3z" fill="#081530"/><path d="M9 13.2l1.8 1.8L15 10.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></i><div>Araba<span>Check</span></div></div>
+
+  <div class="ring">
+    <svg viewBox="0 0 118 118"><circle cx="59" cy="59" r="52" stroke="rgba(255,255,255,.08)" stroke-width="6" fill="none"/></svg>
+    <svg viewBox="0 0 118 118" class="spin"><circle cx="59" cy="59" r="52" stroke="url(#g)" stroke-width="6" fill="none" stroke-linecap="round" stroke-dasharray="90 400"/><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#9DBBFF" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient></defs></svg>
+    <div class="car"><div><svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M4 15l1.6-4.8A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.2L20 15v3a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3z" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="7.5" cy="14" r="1" fill="#fff"/><circle cx="16.5" cy="14" r="1" fill="#fff"/></svg></div></div>
+  </div>
+
+  <h1 id="title">İlan okunuyor</h1>
+  <p class="sub" id="sub">Birkaç saniye sürer. Bilgiler okununca rapor kendiliğinden açılır.</p>
+  <div class="host" id="host">sahibinden.com</div>
+
+  <div class="steps">
+    <div class="st now" id="s1"><i></i>İlan sayfası açılıyor</div>
+    <div class="st" id="s2"><i></i>Fiyat, km ve hasar bilgileri okunuyor</div>
+    <div class="st" id="s3"><i></i>Rapor hazırlanıyor</div>
+  </div>
+
+  <div class="alert" id="alert"></div>
+
+  <div class="btns">
+    <button class="b-ghost" id="b-cancel" type="button">Vazgeç</button>
+    <button class="b-main" id="b-show" type="button">Sayfayı göster</button>
+  </div>
+  <p class="foot">Okuma yalnızca bu ilan için ve cihazınızda yapılır.</p>
+</div>
+<script>
+// Android tarafı: OverlayBridge.showPage() / OverlayBridge.cancel(); uygulama bu sayfayı setHost/setStep/setLogin/setFail ile günceller
+const $ = id => document.getElementById(id);
+const bridge = () => window.OverlayBridge || {showPage(){}, cancel(){}};
+function setHost(h){ $("host").textContent = (h || "").replace(/^www\./, "") || "ilan sitesi"; }
+function setStep(n){
+  document.body.className = "s-run";
+  $("title").textContent = n >= 3 ? "Rapor hazırlanıyor" : "İlan okunuyor";
+  $("sub").textContent = n >= 3 ? "Bilgiler ArabaCheck'e aktarılıyor…" : "Birkaç saniye sürer. Bilgiler okununca rapor kendiliğinden açılır.";
+  [1,2,3].forEach(i => { const e = $("s" + i); e.className = "st" + (i < n ? " done" : i === n ? " now" : ""); });
+}
+function setLogin(){
+  document.body.className = "s-login";
+  $("title").textContent = "Site giriş istiyor";
+  $("sub").textContent = "İlanı görebilmek için siteye bir kez giriş yapmanız gerekiyor.";
+  $("alert").innerHTML = "<b>E-posta veya telefon numarası ve şifrenizle</b> giriş yapın. Google veya Facebook ile giriş uygulama içinde çalışmaz. Girişten sonra ilan kendiliğinden okunur.";
+  $("b-show").textContent = "Giriş sayfasını göster";
+}
+function setFail(){
+  document.body.className = "s-fail";
+  $("title").textContent = "İlan otomatik okunamadı";
+  $("sub").textContent = "Sayfa beklenenden farklı açıldı veya doğrulama istiyor.";
+  $("alert").innerHTML = "Sayfayı açıp ilanın göründüğünden emin olun, sonra alttaki <b>\"Bu ilanı analiz et\"</b> düğmesine basın.";
+  $("b-show").textContent = "Sayfayı göster";
+}
+$("b-show").onclick = () => bridge().showPage();
+$("b-cancel").onclick = () => bridge().cancel();
+const q = new URLSearchParams(location.search); if (q.get("host")) setHost(q.get("host"));
+</script>
+</body>
+</html>
