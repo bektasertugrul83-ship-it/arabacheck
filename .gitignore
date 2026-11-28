@@ -15,3 +15,8 @@ android/assets/ocr/
 desktop/app/ocr/
 android/assets/vendor/
 desktop/app/vendor/
+android/assets/edition.txt
+android/assets/gizlilik.html
+android/assets/kvkk.html
+desktop/app/gizlilik.html
+desktop/app/kvkk.html

@@ -2,6 +2,7 @@
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..");
 fs.copyFileSync(path.join(root, "..", "index.html"), path.join(root, "app", "index.html"));
+for (const f of ["gizlilik.html", "kvkk.html"]) fs.copyFileSync(path.join(root, "..", f), path.join(root, "app", f));
 fs.rmSync(path.join(root, "app", "ocr"), { recursive: true, force: true });
 fs.cpSync(path.join(root, "..", "ocr"), path.join(root, "app", "ocr"), { recursive: true });
 fs.rmSync(path.join(root, "app", "vendor"), { recursive: true, force: true });

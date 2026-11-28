@@ -31,6 +31,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private boolean pageReady = false;
+    /** "release" (mağaza sürümü: uygulama içi site okuma yok) veya "personal". */
+    private String edition = "personal";
     private String pendingJs = null;
     /** Paylaşılan ekran görüntüleri; sayfa bunları /shared/<n> adresinden okur. */
     private final java.util.List<Uri> sharedUris = new java.util.ArrayList<>();
@@ -55,6 +57,7 @@ public class MainActivity extends Activity {
         /** İlanı uygulama içi tarayıcıda aç; ilan sayfasıysa yüklenince kendiliğinden okunur. */
         @JavascriptInterface
         public void openBrowser(String url, boolean auto) {
+            if (isRelease()) return;
             runOnUiThread(() -> openListingBrowser(url, auto));
         }
 
@@ -73,6 +76,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try (java.io.InputStream es = getAssets().open("edition.txt")) {
+            byte[] b = new byte[32]; int n = es.read(b);
+            if (n > 0) edition = new String(b, 0, n, "UTF-8").trim();
+        } catch (Exception ignored) { }
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#F3F5FA"));
 
@@ -239,7 +246,10 @@ public class MainActivity extends Activity {
             in.setAction(null);
             if (text == null) return;
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("https?://\\S+").matcher(text);
-            if (m.find()) openListingBrowser(m.group(), true);
+            if (m.find()) {
+                if (isRelease()) runInPage("acSharedLink(" + org.json.JSONObject.quote(m.group()) + ")");
+                else openListingBrowser(m.group(), true);
+            }
             else runInPage("acReceiveListing(" + org.json.JSONObject.quote(text) + ",'')");
         } else if ((Intent.ACTION_SEND.equals(action) || Intent.ACTION_SEND_MULTIPLE.equals(action)) && type != null && type.startsWith("image/")) {
             sharedUris.clear();
@@ -254,6 +264,8 @@ public class MainActivity extends Activity {
             if (!sharedUris.isEmpty()) runInPage("acReceiveImages(" + sharedUris.size() + ")");
         }
     }
+
+    private boolean isRelease() { return "release".equals(edition); }
 
     private void runInPage(String js) {
         if (pageReady) web.evaluateJavascript(js, null);

@@ -10,13 +10,24 @@ OUT=build
 rm -rf "$OUT" && mkdir -p "$OUT/classes" "$OUT/dex"
 
 # Web sayfasının en güncel hâlini uygulamaya kopyala
+EDITION="${EDITION:-personal}"
 cp ../index.html assets/index.html
+cp ../gizlilik.html ../kvkk.html assets/
+printf '%s' "$EDITION" > assets/edition.txt
+if [ "$EDITION" = "release" ]; then
+  sed -i 's|<!--AC_EDITION-->|<script>window.AC_EDITION="release"</script>|' assets/index.html
+  PKG_ARGS="--rename-manifest-package com.arabacheck.android"
+  APK_OUT=../ArabaCheck-Yayin.apk
+else
+  PKG_ARGS=""
+  APK_OUT=../ArabaCheck.apk
+fi
 rm -rf assets/ocr && cp -r ../ocr assets/ocr
 rm -rf assets/vendor && cp -r ../vendor assets/vendor
 
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/unsigned.apk" -I "$JAR" --manifest AndroidManifest.xml \
-  -A assets -0 gz -0 wasm --java "$OUT/gen" "$OUT/res.zip" --auto-add-overlay
+  -A assets -0 gz -0 wasm --java "$OUT/gen" "$OUT/res.zip" --auto-add-overlay $PKG_ARGS
 javac -nowarn -source 17 -target 17 -classpath "$JAR" -d "$OUT/classes" \
   $(find src "$OUT/gen" -name '*.java') 2> >(grep -v -e '^warning' -e 'deprecat' -e '^Note:' -e '^1 warning' >&2)
 "$BT/d8" --release --min-api 24 --lib "$JAR" --output "$OUT/dex" $(find "$OUT/classes" -name '*.class')
@@ -30,6 +41,6 @@ if [ ! -f "$KS" ]; then
     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=ArabaCheck, C=TR" >/dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks "$KS" --ks-pass pass:arabacheck --key-pass pass:arabacheck \
-  --out ../ArabaCheck.apk "$OUT/aligned.apk"
-"$BT/apksigner" verify ../ArabaCheck.apk
-echo "Hazır: $(cd .. && pwd)/ArabaCheck.apk"
+  --out "$APK_OUT" "$OUT/aligned.apk"
+"$BT/apksigner" verify "$APK_OUT"
+echo "Hazır ($EDITION): $(cd "$(dirname "$APK_OUT")" && pwd)/$(basename "$APK_OUT")"

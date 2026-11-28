@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ArabaCheck — İkinci El Araç Analizi</title>
+<!--AC_EDITION-->
 <script>try{if(/[?&]desktop=1\b/.test(location.search)||sessionStorage.getItem("ac:desktop"))document.documentElement.classList.add("desktop"),sessionStorage.setItem("ac:desktop","1")}catch(e){}</script>
 <script>try{if(/[?&]app=1\b/.test(location.search)||window.ArabaCheckApp||sessionStorage.getItem("ac:app"))document.documentElement.classList.add("app"),sessionStorage.setItem("ac:app","1")}catch(e){if(window.ArabaCheckApp)document.documentElement.classList.add("app")}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -288,6 +289,16 @@ kbd{font-family:inherit;font-size:11.5px;font-weight:700;padding:1px 6px;border-
 .br-row .br-btn{flex:1 1 200px;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.22)}
 .br-row small{flex:1 1 100%;font-size:12.5px;color:#9AA9CC}
 html.app .br-row{order:-2;margin:0 0 12px}
+.legal{max-width:860px;margin:10px auto 0;padding:0 4px;text-align:center;font-size:12.5px;color:var(--ink3)}
+.legal p{margin:6px 0}
+.legal a{color:var(--ink2);font-weight:700}
+html.app .legal{margin:22px auto 10px}
+#doc-dlg{border:0;border-radius:18px;padding:0;margin:auto;inset:0;width:min(820px,calc(100vw - 24px));height:min(86vh,900px);box-shadow:var(--shadow);overflow:hidden}
+#doc-dlg::backdrop{background:rgba(4,10,28,.6)}
+#doc-dlg[open]{display:flex;flex-direction:column}
+.doc-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.doc-head button{font-size:18px;padding:4px 8px;color:var(--ink2)}
+#doc-frame{flex:1;border:0;width:100%}
 .ai-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:13px;color:#9AA9CC;flex-wrap:wrap}
 .ai-row button{color:var(--ice);font-weight:700;font-size:13px;padding:6px 0}
 .ai-row .on{color:#9FF0C9;font-weight:700}
@@ -298,6 +309,8 @@ html.app .ai-row{order:1}
 .ai-dlg h3{font-size:19px}
 .ai-dlg p{font-size:14px;color:var(--ink2)}
 .ai-dlg small{font-size:12.5px;color:var(--ink3)}
+.ai-consent{height:auto!important;padding:12px 14px!important;align-items:flex-start!important;line-height:1.4}
+.ai-consent .box{margin-top:1px}
 .ai-lab{font-size:13px;font-weight:700;color:var(--ink2)}
 .ai-dlg input[type=password]{height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:15px;outline:0;width:100%}
 .ai-dlg input[type=password]:focus{border-color:var(--n700)}
@@ -761,7 +774,11 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
       <div class="feat"><div class="fi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 9v4m0 4h.01M10.3 3.9L2 18a2 2 0 0 0 1.7 3h16.6a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div><h3>Satın alma riski</h3><p>Hasar, kilometre ve fiyat anomalileri tek skorda.</p></div>
       <div class="feat"><div class="fi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2l3 6.5 7 .8-5.2 4.8 1.5 7L12 17.5 5.7 21l1.5-7L2 9.3l7-.8L12 2z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div><h3>Genel puan</h3><p>100 üzerinden net bir karar puanı ve tavsiyeler.</p></div>
     </div>
-    <footer>© 2026 ArabaCheck · Analizler tahmini bilgi niteliğindedir; profesyonel ekspertizin yerini tutmaz.</footer>
+    <div class="legal" id="legal">
+      <p>ArabaCheck bağımsız bir uygulamadır; sahibinden.com, arabam.com, Anthropic veya araç markalarıyla bağlantılı değildir ve onlar tarafından onaylanmamıştır. Analizler tahmini bilgi niteliğindedir; profesyonel ekspertizin yerini tutmaz.</p>
+      <p><a href="gizlilik.html" data-doc="Gizlilik Politikası">Gizlilik Politikası</a> · <a href="kvkk.html" data-doc="KVKK Aydınlatma Metni">KVKK Aydınlatma Metni</a></p>
+    </div>
+    <footer>© 2026 ArabaCheck</footer>
   </div>
 </div>
 
@@ -936,14 +953,18 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<dialog id="doc-dlg">
+  <div class="doc-head"><b id="doc-title"></b><button type="button" id="doc-close" aria-label="Kapat">✕</button></div>
+  <iframe id="doc-frame" title="Belge"></iframe>
+</dialog>
 <dialog id="ai-dlg">
   <form method="dialog" class="ai-dlg">
     <h3 class="sora">Yapay zekâ ile ilan okuma</h3>
     <p>Ekran görüntülerini Claude okur: marka, model, fiyat, km, boya/değişen şeması, Tramer ve satıcının notları. Yazı tanımadan çok daha isabetlidir.</p>
-    <label class="check"><input type="checkbox" id="ai-on"><span class="box"></span>Ekran görüntülerini yapay zekâyla oku</label>
+    <label class="check ai-consent"><input type="checkbox" id="ai-on"><span class="box"></span><span>İlan ekran görüntülerinin ve metinlerinin okunmak üzere yurt dışındaki (ABD) Anthropic sunucularına gönderilmesini kabul ediyorum</span></label>
     <label for="ai-key" class="ai-lab">Anthropic API anahtarı</label>
     <input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
-    <small>Anahtarı console.anthropic.com → API Keys bölümünden alın. Anahtar yalnızca bu cihazda saklanır; ekran görüntüleri okunmak üzere Anthropic'e gönderilir. Okuma başına maliyet yaklaşık birkaç sent; sonucu her okumadan sonra gösteriyoruz.</small>
+    <small>Anahtarı console.anthropic.com → API Keys bölümünden alın. Anahtar yalnızca bu cihazda saklanır; ekran görüntüleri okunmak üzere Anthropic'e gönderilir. Okuma başına maliyet yaklaşık birkaç sent; sonucu her okumadan sonra gösteriyoruz. Ayrıntılar: <a href="gizlilik.html" data-doc="Gizlilik Politikası">Gizlilik Politikası</a> · <a href="kvkk.html" data-doc="KVKK Aydınlatma Metni">KVKK</a>. ArabaCheck, Anthropic ile bağlantılı değildir.</small>
     <div class="ai-btns">
       <button type="button" class="btn-sec" id="ai-del">Anahtarı sil</button>
       <button type="button" class="btn-sec" id="ai-test">Bağlantıyı dene</button>
@@ -1685,7 +1706,8 @@ $("#paste-box").addEventListener("dragover", e => { if ([...e.dataTransfer.items
 $("#paste-box").addEventListener("drop", e => { if (e.dataTransfer.files.length){ e.preventDefault(); fillFromImages(e.dataTransfer.files); } });
 
 /* ================= UYGULAMA İÇİ TARAYICI VE PAYLAŞIM ================= */
-const brBridge = () => (window.ArabaCheckApp && typeof ArabaCheckApp.openBrowser === "function") ? (u, a) => ArabaCheckApp.openBrowser(u, !!a)
+const RELEASE = window.AC_EDITION === "release";
+const brBridge = () => RELEASE ? null : (window.ArabaCheckApp && typeof ArabaCheckApp.openBrowser === "function") ? (u, a) => ArabaCheckApp.openBrowser(u, !!a)
   : (window.ArabaCheckDesktop && typeof ArabaCheckDesktop.openBrowser === "function") ? (u, a) => ArabaCheckDesktop.openBrowser(u, !!a) : null;
 const isListingUrl = u => /(^|\.)(sahibinden\.com|arabam\.com|shbd\.io)$/i.test((() => { try { return new URL(u).hostname; } catch { return ""; } })());
 function openListing(url, auto){ const b = brBridge(); if (!b) return false; b(url, auto); return true; }
@@ -1695,6 +1717,13 @@ if (brBridge()){
   setTimeout(() => { const h = $(".pb-head span"); if (h) h.textContent = "Linki yapıştırıp Doldur'a basın: ilan uygulamanın içinde açılıp okunur."; }, 0);
   $$("[data-br]").forEach(el => el.addEventListener("click", () => openListing(el.dataset.br, false)));
 }
+// Yayın sürümünde paylaşılan ilan linki: siteyi açıp okumak yerine marka/model linkten alınır, ekran görüntüsü istenir
+window.acSharedLink = function(url){
+  resetForm(); goHome();
+  $("#link").value = url; applyLink();
+  const m = $("#pb-msg"); m.className = "";
+  m.innerHTML = "Link alındı. Fiyat, km ve hasar bilgileri için ilanın ekran görüntüsünü alıp <b>Paylaş → ArabaCheck</b> ile gönderin.";
+};
 // Tarayıcıdan ya da paylaşım menüsünden gelen ilan yazısı
 window.acReceiveListing = async function(text, url){
   if (!text || text.trim().length < 40){ toast("İlandan okunacak yazı gelmedi"); return; }
@@ -1718,6 +1747,16 @@ window.acReceiveImages = async function(n){
     await fillFromImages(files);
   } catch(e){ toast("Paylaşılan görüntü okunamadı"); }
 };
+
+// Gizlilik / KVKK metinleri uygulama içinde açılır
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-doc]"); if (!a) return;
+  e.preventDefault();
+  $("#doc-title").textContent = a.dataset.doc; $("#doc-frame").src = a.getAttribute("href");
+  if ($("#ai-dlg").open) $("#ai-dlg").close();
+  $("#doc-dlg").showModal();
+});
+$("#doc-close").addEventListener("click", () => $("#doc-dlg").close());
 
 /* ================= YAPAY ZEKÂ İLE İLAN OKUMA (Claude, kullanıcının kendi API anahtarıyla) ================= */
 const AI_KEY = "arabacheck:apikey", AI_ON = "arabacheck:aion";

@@ -25,3 +25,18 @@ Ekran görüntüleri Claude (Anthropic) ile okunabilir: marka, model, fiyat, km,
 - SDK: `vendor/anthropic-sdk.js` — `@anthropic-ai/sdk` 1.8.0'ın esbuild ile hazırlanmış tarayıcı paketi.
 
 **Not:** Anahtarı uygulamanın içine gömüp dağıtmayın. Uygulamayı herkese açacaksanız anahtarı tutan küçük bir sunucu (proxy) kullanın.
+
+## Sürümler: kişisel ve yayın
+
+| | Kişisel (`com.arabacheck.app`) | Yayın / mağaza (`com.arabacheck.android`) |
+|---|---|---|
+| Derleme | `android/build.sh` → `ArabaCheck.apk` | `EDITION=release android/build.sh` → `ArabaCheck-Yayin.apk` |
+| Ekran görüntüsü, Paylaş → ArabaCheck (görüntü), metin yapıştırma | Var | Var |
+| "Daha uygun ilan" linkleri | Var | Var |
+| Uygulama içinde sahibinden/arabam açıp okuma | Var | **Yok** (paylaşılan link yalnızca marka/model için kullanılır) |
+
+Yayın sürümü, ilan sitelerinin içeriğini uygulama içinde okumaz; içerik yalnızca kullanıcının verdiği ekran görüntüsü veya metinden gelir.
+
+## Yasal metinler
+
+`gizlilik.html` (Gizlilik Politikası) ve `kvkk.html` (KVKK Aydınlatma Metni) uygulama içinden açılır. İkisi de **taslaktır**: köşeli parantezli alanları (veri sorumlusu, iletişim, tarih) doldurun ve yayınlamadan önce bir hukukçuya kontrol ettirin. Google Play, gizlilik politikasının herkese açık bir web adresinde olmasını ister.

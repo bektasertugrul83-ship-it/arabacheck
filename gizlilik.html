@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArabaCheck — Gizlilik Politikası</title>
+<style>
+:root{--ink:#0A1733;--ink2:#47557A;--line:#E3E8F2;--bg:#fff;--note:#FDF3E1}
+@media (prefers-color-scheme:dark){:root{--ink:#E6ECFA;--ink2:#B7C4E3;--line:#22345e;--bg:#081530;--note:#2a2410}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:17px;margin:26px 0 6px}
+p,li{color:var(--ink2)}ul{padding-left:20px}
+.meta{font-size:13px;color:var(--ink2)}
+.note{background:var(--note);border-radius:12px;padding:12px 14px;font-size:13.5px;margin:16px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-top:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<main>
+<h1>Gizlilik Politikası</h1>
+<p class="meta">ArabaCheck · Son güncelleme: [GG.AA.YYYY]</p>
+
+<div class="note"><b>Taslak.</b> Bu metin uygulamanın teknik işleyişine göre hazırlanmış bir taslaktır; yayınlamadan önce köşeli parantezli alanları doldurun ve bir hukukçuya kontrol ettirin.</div>
+
+<h2>1. Kısaca</h2>
+<ul>
+<li>ArabaCheck'in kendi sunucusu yoktur; hesap açmanız gerekmez.</li>
+<li>Girdiğiniz araç bilgileri, analiz geçmişi ve ayarlarınız <b>yalnızca cihazınızda</b> saklanır.</li>
+<li>Uygulamada reklam, kullanıcı takibi veya analiz (istatistik) aracı yoktur.</li>
+<li>Yalnızca <b>siz açarsanız</b>, ilan ekran görüntüleri veya metinleri okunmak üzere Anthropic'e (Claude) gönderilir.</li>
+</ul>
+
+<h2>2. Veri sorumlusu ve iletişim</h2>
+<p>[Ad Soyad veya Şirket Unvanı] · [Adres] · E-posta: [iletişim e-postası]</p>
+
+<h2>3. Hangi bilgiler işlenir?</h2>
+<table>
+<tr><th>Bilgi</th><th>Nerede işlenir / saklanır</th></tr>
+<tr><td>Araç bilgileri (marka, model, km, fiyat, hasar vb.), ilan linkleri ve yapıştırılan ilan metinleri</td><td>Cihazınızda işlenir; son analiz, analiz geçmişi ve karşılaştırma listesi cihazınızın uygulama depolamasında saklanır.</td></tr>
+<tr><td>Seçtiğiniz veya paylaştığınız ekran görüntüleri</td><td>Yazı tanıma cihazınızda yapılır; görüntüler kaydedilmez. Yapay zekâ okuması açıksa Anthropic'e gönderilir (bkz. 4).</td></tr>
+<tr><td>Anthropic API anahtarınız (girerseniz)</td><td>Yalnızca cihazınızda saklanır; yalnızca Anthropic'e yapılan isteklerde kullanılır.</td></tr>
+</table>
+<p>Ekran görüntülerinde ilan sahibine ait bilgiler (ör. telefon numarası, plaka) bulunabilir. Bu bilgileri göndermek istemiyorsanız ekran görüntüsünü paylaşmadan önce kırpın veya karalayın.</p>
+
+<h2>4. Üçüncü taraflar</h2>
+<ul>
+<li><b>Anthropic (Claude) — isteğe bağlı:</b> "Yapay zekâ ile okuma"yı açıp kendi API anahtarınızı girerseniz, ilan ekran görüntüleri veya metinleri okunmak üzere Anthropic PBC'nin (ABD) sunucularına sizin hesabınız üzerinden gönderilir. Bu işlem Anthropic'in kendi koşullarına ve gizlilik politikasına tabidir. Özelliği istediğiniz an kapatabilir, anahtarınızı silebilirsiniz.</li>
+<li><b>Google Fonts:</b> Uygulamanın yazı tipleri Google sunucularından yüklenir; bu sırada cihazınızın IP adresi Google'a iletilebilir.</li>
+<li><b>İlan siteleri:</b> "Daha uygun ilan bul" linklerine dokunduğunuzda ilgili site (ör. sahibinden.com, arabam.com, Google) kendi uygulamasında veya tarayıcınızda açılır; o sitenin gizlilik politikası geçerlidir.</li>
+</ul>
+
+<h2>5. Saklama süresi ve silme</h2>
+<p>Cihazınızdaki veriler, siz silene kadar saklanır. Geçmişi uygulamadaki "Tümünü sil" ile, API anahtarını "Yapay zekâ ayarı → Anahtarı sil" ile silebilirsiniz. Uygulamayı kaldırdığınızda veya uygulama verilerini temizlediğinizde tüm veriler silinir.</p>
+
+<h2>6. Çocuklar</h2>
+<p>Uygulama 18 yaş altındaki kişilere yönelik değildir.</p>
+
+<h2>7. Haklarınız</h2>
+<p>6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki haklarınız için <a href="kvkk.html">KVKK Aydınlatma Metni</a>'ne bakın. Sorularınız için: [iletişim e-postası].</p>
+
+<h2>8. Değişiklikler</h2>
+<p>Bu politika güncellenirse yeni sürüm bu sayfada yayımlanır ve güncelleme tarihi değiştirilir.</p>
+
+<p class="meta">ArabaCheck bağımsız bir uygulamadır; sahibinden.com, arabam.com, Anthropic veya araç markalarıyla bağlantılı değildir ve onlar tarafından onaylanmamıştır.</p>
+</main>
+</body>
+</html>
