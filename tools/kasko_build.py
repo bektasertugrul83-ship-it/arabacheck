@@ -29,7 +29,7 @@ BRANDS = {
     "ROLLS-ROYCE": ["Rolls-Royce"], "SAAB": ["Saab"], "SEAT": ["Seat"], "SKODA": ["Skoda"], "SKYWELL": ["Skywell"],
     "SMART": ["Smart"], "SSANGYONG": ["SsangYong"], "KGMOBILITY": ["SsangYong"], "SUBARU": ["Subaru"],
     "SUZUKI": ["Suzuki"], "TESLA": ["Tesla"], "TOGG": ["Togg"], "TOYOTA": ["Toyota"], "VOLKSWAGEN": ["Volkswagen"],
-    "VOLVO": ["Volvo"], "XPENG": ["XPeng"], "GREAT WALL": ["Haval"], "ZEEKR": ["Zeekr"],
+    "VOLVO": ["Volvo"], "MOTORSIKLET": ["Bajaj"], "XPENG": ["XPeng"], "GREAT WALL": ["Haval"], "ZEEKR": ["Zeekr"],
 }
 
 def norm(s):
@@ -112,6 +112,17 @@ def match_model(app_brands, db, tsb_brand, tip):
             return hit
     return None
 
+def route(tb, tip, db):
+    """Başka marka başlığı altında listelenen tipler: Abarth (FIAT altında), Bajaj Qute (MOTORSIKLET altında)."""
+    t = norm(tip)
+    if tb in ("FIAT", "TOFAS-FIAT") and re.search(r"\babart?h?\b", t):
+        m = "500e" if re.search(r"\b500\s?e\b", t) else "600e" if re.search(r"\b600\s?e\b", t) else \
+            "695" if "695" in t else "124 Spider" if "124" in t else "595"
+        return ("Abarth", m) if m in db.get("Abarth", []) else None
+    if tb == "MOTORSIKLET" and re.match(r"^bajaj q[o]?ute\b", t) and "Qute" in db.get("Bajaj", []):
+        return ("Bajaj", "Qute")
+    return None
+
 def match_one(app_brands, db, t):
     if "Mini" in app_brands:
         for m in ("Countryman", "Clubman", "Paceman", "Aceman"):
@@ -159,7 +170,9 @@ def main():
         first = next(i for i, v in enumerate(vals) if v)
         last = max(i for i, v in enumerate(vals) if v)
         entry = [tip, first] + vals[first:last + 1]
-        hit = match_model(BRANDS[tb], db, tb, tip)
+        hit = route(tb, tip, db) or (None if tb == "MOTORSIKLET" else match_model(BRANDS[tb], db, tb, tip))
+        if not hit and tb == "MOTORSIKLET":
+            continue   # motosikletler alınmaz (yalnızca dört tekerli Bajaj Qute)
         if hit:
             data.setdefault(hit[0] + "|" + hit[1], []).append(entry); n_ok += 1
         else:
