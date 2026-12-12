@@ -92,7 +92,7 @@ ROUTES = [
  ("FAW", r"jiabao", "FAW", "Jiabao"), ("FAW", r"kamyonet|panelvan|camlivan", "FAW", "Kamyonet"),
  ("DFM", r"^succe", "DFM", "Succe"), ("DFM", r"^rich", "DFM", "Rich"), ("DFM", r"maximus", "DFM", "Maximus"), ("DFM", r"(mini |cift kabin|panelvan)", "DFM", "Mini Kamyonet"),
  # Motosiklet başlığı altındaki dört tekerli (L6e/L7e) elektrikli araçlar
- ("MOTORSIKLET", r"^arora ar.?ev", "Arora", "AR-EV"), ("MOTORSIKLET", r"^arora galaxy", "Arora", "Galaxy"),
+ ("MOTORSIKLET", r"^arora ar.?ev", "Arora", "AR-EV"), ("MOTORSIKLET", r"^arora galaxy", "Arora", "Galaxy"), ("MOTORSIKLET", r"^arora s1\b", "Arora", "S1"),
  ("MOTORSIKLET", r"^arora nostalji \(l7e", "Arora", "Nostalji"), ("MOTORSIKLET", r"^arora e.?pick", "Arora", "E-Pick Up"),
  ("MOTORSIKLET", r"^(micro )?microlino", "Microlino", "Microlino"),
  ("MOTORSIKLET", r"^citroen ami\b", "Citroen", "Ami"),
