@@ -29,8 +29,102 @@ BRANDS = {
     "ROLLS-ROYCE": ["Rolls-Royce"], "SAAB": ["Saab"], "SEAT": ["Seat"], "SKODA": ["Skoda"], "SKYWELL": ["Skywell"],
     "SMART": ["Smart"], "SSANGYONG": ["SsangYong"], "KGMOBILITY": ["SsangYong"], "SUBARU": ["Subaru"],
     "SUZUKI": ["Suzuki"], "TESLA": ["Tesla"], "TOGG": ["Togg"], "TOYOTA": ["Toyota"], "VOLKSWAGEN": ["Volkswagen"],
-    "VOLVO": ["Volvo"], "MOTORSIKLET": ["Bajaj"], "XPENG": ["XPeng"], "GREAT WALL": ["Haval"], "ZEEKR": ["Zeekr"],
+    "VOLVO": ["Volvo"], "XPENG": ["XPeng"], "GREAT WALL": ["Haval"], "ZEEKR": ["Zeekr"],
 }
+
+# Listede başka başlık altında olan ya da başlığından yalnızca belirli tipleri alınan araçlar:
+# (TSB marka, tip regex (norm edilmiş ad), uygulama markası, model). Kamyon, otobüs, traktör, karavan,
+# ATV ve motosikletler alınmaz; MOTORSIKLET başlığından yalnızca dört tekerli (L6e/L7e) araçlar alınır.
+ROUTES = [
+ ("MOTORSIKLET", r"^bajaj q[o]?ute\b", "Bajaj", "Qute"),
+ ("ALPINE", r"^a\s?110", "Alpine", "A110"), ("ALPINE", r"^a\s?290", "Alpine", "A290"), ("ALPINE", r"^a\s?390", "Alpine", "A390"),
+ ("BUICK", r"^enclave", "Buick", "Enclave"), ("BUICK", r"^encore", "Buick", "Encore"),
+ ("CATERHAM", r"seven", "Caterham", "Seven"),
+ ("DAIHATSU", r"^terios", "Daihatsu", "Terios"), ("DAIHATSU", r"^materia", "Daihatsu", "Materia"),
+ ("FISKER", r"^karma", "Fisker", "Karma"),
+ ("FORTHING", r"^t5", "Forthing", "T5 EVO"), ("FORTHING", r"u.?tour", "Forthing", "U-Tour"),
+ ("FOTON", r"^tunland", "Foton", "Tunland"),
+ ("GAZ", r"^gazelle", "GAZ", "Gazelle"),
+ ("GMC", r"^sierra", "GMC", "Sierra"), ("GMC", r"^yukon", "GMC", "Yukon"), ("GMC", r"^savana", "GMC", "Savana"),
+ ("GMC", r"^canyon", "GMC", "Canyon"), ("GMC", r"^terrain", "GMC", "Terrain"), ("GMC", r"^acadia", "GMC", "Acadia"), ("GMC", r"^hummer", "GMC", "Hummer EV"),
+ ("IKCO", r"^samand", "IKCO", "Samand"), ("IKCO", r"^soren", "IKCO", "Soren"), ("IKCO", r"^dena", "IKCO", "Dena"),
+ ("KARSAN", r"^j10", "Karsan", "J10"), ("KARSAN", r"^jest", "Karsan", "Jest"),
+ ("LINCOLN", r"^navigator", "Lincoln", "Navigator"), ("LINCOLN", r"^aviator", "Lincoln", "Aviator"), ("LINCOLN", r"^nautilus", "Lincoln", "Nautilus"),
+ ("LINCOLN", r"^mkc", "Lincoln", "MKC"), ("LINCOLN", r"^mkt", "Lincoln", "MKT"),
+ ("LOTUS", r"^elise", "Lotus", "Elise"), ("LOTUS", r"^exige", "Lotus", "Exige"), ("LOTUS", r"^evora", "Lotus", "Evora"),
+ ("LOTUS", r"^emira", "Lotus", "Emira"), ("LOTUS", r"^eletre", "Lotus", "Eletre"),
+ ("LUCID", r"(^air|touring)", "Lucid", "Air"),
+ ("MAXUS", r"^e.?deliver", "Maxus", "eDeliver"), ("MAXUS", r"^deliver", "Maxus", "Deliver"),
+ ("MAYBACH", r"^62", "Maybach", "62"),
+ ("MCLAREN", r"^620", "McLaren", "620R"), ("MCLAREN", r"^gt\b", "McLaren", "GT"), ("MCLAREN", r"^720", "McLaren", "720S"), ("MCLAREN", r"^750", "McLaren", "750S"),
+ ("MORGAN", r"plus four", "Morgan", "Plus Four"), ("MORGAN", r"plus six", "Morgan", "Plus Six"), ("MORGAN", r"^roadster", "Morgan", "Roadster"),
+ ("PIAGGIO", r"^porter", "Piaggio", "Porter"), ("PIAGGIO", r"^ape", "Piaggio", "Ape"),
+ ("POLESTAR", r"\b2\b", "Polestar", "2"),
+ ("RAVON", r"^r4", "Ravon", "R4"),
+ ("SERES", r"seres 3", "DFSK", "Seres 3"),
+ ("SWM", r"^g01", "SWM", "G01"), ("SWM", r"^g03", "SWM", "G03"), ("SWM", r"^g05", "SWM", "G05"), ("SWM", r"^x30", "SWM", "X30L"),
+ ("TATA", r"^indigo", "Tata", "Indigo"), ("TATA", r"^vista", "Tata", "Vista"), ("TATA", r"^manza", "Tata", "Manza"),
+ ("TATA", r"^marina", "Tata", "Marina"), ("TATA", r"^xenon", "Tata", "Xenon"),
+ ("TENAX", r"^c35", "Tenax", "C35"), ("TENAX", r"^v35", "Tenax", "V35"),
+ ("TRUMPCHI/GAC", r"aion s", "GAC", "Aion S"), ("TRUMPCHI/GAC", r"aion v", "GAC", "Aion V"),
+ ("VOYAH", r"^free", "Voyah", "Free"), ("VOYAH", r"^dream", "Voyah", "Dream"),
+ ("LEVC", r"^tx", "LEVC", "TX"),
+ ("WIESMANN", r"^gt", "Wiesmann", "GT"),
+ ("KTM", r"^x.?bo", "KTM", "X-Bow"),
+ ("ORA", r"good cat", "ORA", "Good Cat"),
+ ("NETA", r"^u\b", "Neta", "U"),
+ ("FANGCHENGBAO", r"leopard", "Fangchengbao", "Leopard"),
+ ("ROX", r"polarstone", "ROX", "Polarstone"),
+ ("POLESTONES", r".", "Polestones", "01"),
+ ("HAIMA", r"^7\b", "Haima", "7"),
+ ("ZHIDOU", r"d2", "Zhidou", "D2S"),
+ ("XEV", r"iev7", "XEV", "iEV7S"),
+ ("EVEASY", r"limo", "Eveasy", "Limo"),
+ ("NIEVE", r"evzoom", "Nieve", "Evzoom"),
+ ("WMA", r"^w5", "WMA", "W5"),
+ ("CENNTRO", r"^metro", "Cenntro", "Metro"), ("CENNTRO", r"^ls\s?260", "Cenntro", "Logistar 260"),
+ ("FARIZON AUTO", r"v6e|ve11", "Farizon", "V6E"),
+ ("EMT", r"traceev", "EMT", "Traceev"),
+ ("RELIVE", r"^t7", "Relive", "T7"),
+ ("PILOTCAR", r"p.?1000", "Pilotcar", "P-1000"),
+ ("CHANGAN", r"kamyonet", "Changan", "Kamyonet"),
+ ("JAC", r"kamyonet", "JAC", "Kamyonet"),
+ ("FAW", r"jiabao", "FAW", "Jiabao"), ("FAW", r"kamyonet|panelvan|camlivan", "FAW", "Kamyonet"),
+ ("DFM", r"^succe", "DFM", "Succe"), ("DFM", r"^rich", "DFM", "Rich"), ("DFM", r"maximus", "DFM", "Maximus"), ("DFM", r"(mini |cift kabin|panelvan)", "DFM", "Mini Kamyonet"),
+ # Motosiklet başlığı altındaki dört tekerli (L6e/L7e) elektrikli araçlar
+ ("MOTORSIKLET", r"^arora ar.?ev", "Arora", "AR-EV"), ("MOTORSIKLET", r"^arora galaxy", "Arora", "Galaxy"),
+ ("MOTORSIKLET", r"^arora nostalji \(l7e", "Arora", "Nostalji"), ("MOTORSIKLET", r"^arora e.?pick", "Arora", "E-Pick Up"),
+ ("MOTORSIKLET", r"^(micro )?microlino", "Microlino", "Microlino"),
+ ("MOTORSIKLET", r"^citroen ami\b", "Citroen", "Ami"),
+ ("MOTORSIKLET", r"^pilotcar pc.?2", "Pilotcar", "PC-2"), ("MOTORSIKLET", r"^pilotcar pc.?4", "Pilotcar", "PC-4"),
+ ("MOTORSIKLET", r"^pilotcar pc.?w", "Pilotcar", "PC-W"), ("MOTORSIKLET", r"^pilotcar p.?1000", "Pilotcar", "P-1000"),
+ ("MOTORSIKLET", r"^rainwoll rw\s?10", "Rainwoll", "RW10"), ("MOTORSIKLET", r"^rainwoll rw\s?20", "Rainwoll", "RW20"),
+ ("MOTORSIKLET", r"^rainwoll rw\s?50", "Rainwoll", "RW50"), ("MOTORSIKLET", r"^rainwoll rino", "Rainwoll", "Rino"),
+ ("MOTORSIKLET", r"^relive baw", "Relive", "BAW 1"), ("MOTORSIKLET", r"^relive n1", "Relive", "N1"),
+ ("MOTORSIKLET", r"^renli rl\s?500", "Renli", "RL500"), ("MOTORSIKLET", r"^renli rl\s?1100", "Renli", "RL1100"),
+ ("MOTORSIKLET", r"^tazzari", "Tazzari", "Minimax"),
+ ("MOTORSIKLET", r"^karea", "Karea", "KL1"),
+ ("MOTORSIKLET", r"^green car", "Green Car", "Lvtong"),
+ ("MOTORSIKLET", r"^volta v1", "Volta", "V1"),
+ ("MOTORSIKLET", r"^silence s04", "Silence", "S04"),
+ ("MOTORSIKLET", r"^beemobs", "Beemobs", "Bee 1"),
+ ("MOTORSIKLET", r"^jiayuan eidola", "Jiayuan", "Eidola"), ("MOTORSIKLET", r"^jiayuan jy", "Jiayuan", "JY1320"),
+ ("MOTORSIKLET", r"^luqi ev\s?400", "Luqi", "EV400"), ("MOTORSIKLET", r"^luqi ev\s?300", "Luqi", "EV300"),
+ ("MOTORSIKLET", r"^regis motors epic", "Regis", "Epico"), ("MOTORSIKLET", r"^regis motors kompakt", "Regis", "Kompakt"),
+ ("MOTORSIKLET", r"^neomor", "Neomor", "D01"),
+ ("MOTORSIKLET", r"^cleanvac", "Cleanvac", "eMicro"),
+ ("MOTORSIKLET", r"^falcon amigo", "Falcon", "Amigo"),
+ ("MOTORSIKLET", r"^skyjet t1", "Skyjet", "T1"),
+ ("MOTORSIKLET", r"^motolux wow.?01", "Motolux", "WOW-01"),
+ ("MOTORSIKLET", r"^aos big", "AOS", "Big.e"),
+ ("MOTORSIKLET", r"^goupil g3", "Goupil", "G3"), ("MOTORSIKLET", r"^goupil g4", "Goupil", "G4"), ("MOTORSIKLET", r"^goupil g5", "Goupil", "G5"),
+ ("MOTORSIKLET", r"^baw pony", "BAW", "Pony"),
+ ("MOTORSIKLET", r"^xev baw kitty", "XEV", "Kitty"),
+ ("MOTORSIKLET", r"^cenntro avantier", "Cenntro", "Avantier"),
+ ("MOTORSIKLET", r"^nieve n1", "Nieve", "N1"),
+ ("MOTORSIKLET", r"^rks a1", "RKS", "A1"),
+]
+ROUTE_SRC = {x[0] for x in ROUTES}
 
 def norm(s):
     s = str(s).replace("İ", "i").replace("I", "ı").lower()
@@ -113,14 +207,15 @@ def match_model(app_brands, db, tsb_brand, tip):
     return None
 
 def route(tb, tip, db):
-    """Başka marka başlığı altında listelenen tipler: Abarth (FIAT altında), Bajaj Qute (MOTORSIKLET altında)."""
+    """Başka marka başlığı altında listelenen tipler: Abarth (FIAT altında) ve ROUTES listesi."""
     t = norm(tip)
     if tb in ("FIAT", "TOFAS-FIAT") and re.search(r"\babart?h?\b", t):
         m = "500e" if re.search(r"\b500\s?e\b", t) else "600e" if re.search(r"\b600\s?e\b", t) else \
             "695" if "695" in t else "124 Spider" if "124" in t else "595"
         return ("Abarth", m) if m in db.get("Abarth", []) else None
-    if tb == "MOTORSIKLET" and re.match(r"^bajaj q[o]?ute\b", t) and "Qute" in db.get("Bajaj", []):
-        return ("Bajaj", "Qute")
+    for src, rx, b, m in ROUTES:
+        if src == tb and re.search(rx, t) and m in db.get(b, []):
+            return (b, m)
     return None
 
 def match_one(app_brands, db, t):
@@ -161,7 +256,7 @@ def main():
     n_ok = n_un = 0
     for r in rows[2:]:
         tb = str(r[2] or "").strip()
-        if tb not in BRANDS:
+        if tb not in BRANDS and tb not in ROUTE_SRC:
             continue
         vals = [int(round((x or 0) / 1000)) for x in r[4:4 + len(years)]]
         if not any(vals):
@@ -170,9 +265,9 @@ def main():
         first = next(i for i, v in enumerate(vals) if v)
         last = max(i for i, v in enumerate(vals) if v)
         entry = [tip, first] + vals[first:last + 1]
-        hit = route(tb, tip, db) or (None if tb == "MOTORSIKLET" else match_model(BRANDS[tb], db, tb, tip))
-        if not hit and tb == "MOTORSIKLET":
-            continue   # motosikletler alınmaz (yalnızca dört tekerli Bajaj Qute)
+        hit = route(tb, tip, db) or (match_model(BRANDS[tb], db, tb, tip) if tb in BRANDS else None)
+        if not hit and tb not in BRANDS:
+            continue   # yalnızca belirli tipleri alınan başlıklar (motosiklet, otobüs vb. atlanır)
         if hit:
             data.setdefault(hit[0] + "|" + hit[1], []).append(entry); n_ok += 1
         else:

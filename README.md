@@ -50,6 +50,8 @@ python3 tools/kasko_build.py Kasko_YYYYMMDD.xlsx
 
 Komut `kasko.js` dosyasını yeniler; ardından Android ve Windows sürümlerini yeniden derleyin. Eşlenemeyen tipleri görmek için `-v` ekleyin.
 
+Listede başka başlık altında olan ya da başlığından yalnızca bazı tipleri alınan markalar (Abarth, Bajaj Qute, Arora ve diğer dört tekerli L6e/L7e elektrikliler, GMC, Lincoln, Karsan…) `tools/kasko_build.py` içindeki `ROUTES` listesiyle uygulamadaki marka/modele bağlanır. Yeni bir marka eklerken önce `index.html` içindeki `DB`/`MODEL_YEARS` kayıtlarını, sonra `ROUTES` satırını ekleyip `kasko.js`'i yeniden üretin.
+
 ## Sürümler: kişisel ve yayın
 
 | | Kişisel (`com.arabacheck.app`) | Yayın / mağaza (`com.arabacheck.android`) |
