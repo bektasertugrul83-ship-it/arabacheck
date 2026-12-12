@@ -126,6 +126,111 @@ ROUTES = [
 ]
 ROUTE_SRC = {x[0] for x in ROUTES}
 
+# Normal eşleşmede bulunamayan tipler: yazım hataları / bitişik yazımlar ve uygulamaya ayrıca eklenmiş modeller.
+# (listedeki markanın uygulamadaki adı, tip regex, hedef marka, model)
+FIXES = [
+ ("Alfa Romeo", r"^4c\b", "Alfa Romeo", "4C"), ("Alfa Romeo", r"^stevio", "Alfa Romeo", "Stelvio"),
+ ("Aston Martin", r"vantage", "Aston Martin", "Vantage"), ("Aston Martin", r"^db9", "Aston Martin", "DB9"),
+ ("Aston Martin", r"^dbs\b", "Aston Martin", "DBS"), ("Aston Martin", r"^rapide", "Aston Martin", "Rapide"),
+ ("Aston Martin", r"^virage", "Aston Martin", "Virage"), ("Aston Martin", r"^vanquish", "Aston Martin", "Vanquish"),
+ ("Aston Martin", r"^db12", "Aston Martin", "DB12"), ("Aston Martin", r"^cg\b", "Aston Martin", "Cygnet"),
+ ("Audi", r"^r?s e.?tron gt", "Audi", "e-tron GT"), ("Audi", r"^ttr", "Audi", "TT"), ("Audi", r"^a8l", "Audi", "A8"),
+ ("Audi", r"^a5\s?sportback", "Audi", "A5"), ("Audi", r"^q5\s?sportback", "Audi", "Q5"),
+ ("BMW", r"^i8", "BMW", "i8"), ("BMW", r"^alpin[ae] [bd]3", "BMW", "3 Serisi"), ("BMW", r"^alpina b4", "BMW", "4 Serisi"),
+ ("BMW", r"^alpina b8", "BMW", "8 Serisi"), ("BMW", r"^1m\b", "BMW", "1 Serisi"), ("BMW", r"^i3s", "BMW", "i3"), ("BMW", r"^xm\b", "BMW", "XM"),
+ ("BYD", r"^song plus", "BYD", "Song Plus"), ("BYD", r"^song l", "BYD", "Song L"), ("BYD", r"^leopard", "BYD", "Leopard 5"),
+ ("Bentley", r"^mulsanne", "Bentley", "Mulsanne"),
+ ("Cadillac", r"^ct6", "Cadillac", "CT6"), ("Cadillac", r"^xt5", "Cadillac", "XT5"), ("Cadillac", r"srx", "Cadillac", "SRX"), ("Cadillac", r"^lyriq", "Cadillac", "Lyriq"),
+ ("Chery", r"^kimo", "Chery", "Kimo"), ("Chery", r"^alia", "Chery", "Alia"), ("Chery", r"^tiggo\s?3", "Chery", "Tiggo 3"),
+ ("Chery", r"^niche", "Chery", "Niche"), ("Chery", r"^chance", "Chery", "Chance"), ("Chery", r"^taxim", "Chery", "Taxim"),
+ ("Chevrolet", r"^silverado", "Chevrolet", "Silverado"), ("Chevrolet", r"^suburban", "Chevrolet", "Suburban"),
+ ("Chevrolet", r"^express", "Chevrolet", "Express"), ("Chevrolet", r"^impala", "Chevrolet", "Impala"),
+ ("Chevrolet", r"^avalanche", "Chevrolet", "Avalanche"), ("Chevrolet", r"^menlo", "Chevrolet", "Menlo"),
+ ("Chevrolet", r"^trailblazer", "Chevrolet", "Trailblazer"), ("Chevrolet", r"^equinox", "Chevrolet", "Equinox"),
+ ("Chrysler", r"^jeep\s?g(rand)?\.?\s?cherokee|^jeepgrandcherokee", "Jeep", "Grand Cherokee"),
+ ("Chrysler", r"^grand voyager", "Chrysler", "Grand Voyager"), ("Chrysler", r"^pacifica", "Chrysler", "Pacifica"),
+ ("Citroen", r"^ds4", "DS", "DS 4"), ("Citroen", r"^ds3", "DS", "DS 3"), ("Citroen", r"^ds5", "DS", "DS 5"),
+ ("Citroen", r"^grand c4", "Citroen", "C4 Picasso"), ("Citroen", r"^c ell?y", "Citroen", "C-Elysee"),
+ ("Citroen", r"^c3\s?aircross", "Citroen", "C3 Aircross"), ("Citroen", r"^c5\s?aircross", "Citroen", "C5 Aircross"),
+ ("DFSK", r"^mega van", "DFSK", "Mega Van"), ("DFSK", r"maxi\b", "DFSK", "Maxi"), ("DFSK", r"^k01", "DFSK", "K01"),
+ ("DFSK", r"^c3\d", "DFSK", "C35"), ("DFSK", r"^ec3\d", "DFSK", "EC35"), ("DFSK", r"^e5\b", "DFSK", "E5"), ("DFSK", r"^fengon", "DFSK", "Fengon"),
+ ("DS", r"^ds7", "DS", "DS 7"), ("DS", r"^no8", "DS", "No8"), ("DS", r"^no4", "DS", "No4"),
+ ("Dodge", r"^challan?ger", "Dodge", "Challenger"), ("Dodge", r"^grand caravan", "Dodge", "Grand Caravan"), ("Dodge", r"^durango", "Dodge", "Durango"),
+ ("Ferrari", r"^599", "Ferrari", "599"), ("Ferrari", r"^488", "Ferrari", "488"), ("Ferrari", r"^849", "Ferrari", "849 Testarossa"),
+ ("Ferrari", r"^california", "Ferrari", "California"), ("Ferrari", r"^458", "Ferrari", "458"), ("Ferrari", r"^ff\b", "Ferrari", "FF"),
+ ("Ferrari", r"^f12", "Ferrari", "F12"), ("Ferrari", r"^gtc4", "Ferrari", "GTC4Lusso"), ("Ferrari", r"^12\s?cilindri", "Ferrari", "12Cilindri"),
+ ("Ferrari", r"^amalfi", "Ferrari", "Amalfi"),
+ ("Fiat", r"^my fiorino", "Fiat", "Fiorino"), ("Fiat", r"^500x", "Fiat", "500X"), ("Fiat", r"^500l", "Fiat", "500L"),
+ ("Fiat", r"^500c", "Fiat", "500"), ("Fiat", r"^500\s?e\b", "Fiat", "500e"), ("Fiat", r"^600\s?e\b", "Fiat", "600"),
+ ("Fiat", r"^pratico(?!.*karavan)", "Fiat", "Pratico"), ("Fiat", r"^124 spider", "Fiat", "124 Spider"),
+ ("Fiat", r"^ulysse", "Fiat", "Ulysse"), ("Fiat", r"^grande panda", "Fiat", "Grande Panda"),
+ ("Ford", r"^(t\.?\s?connect|transit\s?connect|transitconnect)", "Ford", "Connect"),
+ ("Ford", r"^tourneo\s?connect|^tourneoconnect", "Ford", "Tourneo Connect"),
+ ("Ford", r"^(transit\s?custom|t\.\s?custom)", "Ford", "Custom"), ("Ford", r"^tourneo\s?custom", "Ford", "Tourneo Custom"),
+ ("Ford", r"^tourneo\s?courier|^e journey courier", "Ford", "Tourneo Courier"), ("Ford", r"^transit\s?courier", "Ford", "Courier"),
+ ("Ford", r"^(tran|trans|tra|tr)\.|^tr\. |^transit(van|kamyonet|minibus|k\.net|cift)", "Ford", "Transit"),
+ ("Ford", r"^tran\. |^trans\. ", "Ford", "Transit"),
+ ("Ford", r"^grand c.?max", "Ford", "C-Max"), ("Ford", r"^f\s?150", "Ford", "F-150"), ("Ford", r"^my fiesta", "Ford", "Fiesta"),
+ ("Ford", r"^bronco sport", "Ford", "Bronco Sport"), ("Ford", r"^bronco", "Ford", "Bronco"), ("Ford", r"^capri", "Ford", "Capri"),
+ ("Ford", r"^escape", "Ford", "Escape"), ("Ford", r"^flex", "Ford", "Flex"), ("Ford", r"^gt$", "Ford", "GT"), ("Ford", r"^expedition", "Ford", "Expedition"),
+ ("Geely", r"^fc\b", "Geely", "FC"),
+ ("Honda", r"^cr z", "Honda", "CR-Z"), ("Honda", r"^type r", "Honda", "Civic"), ("Honda", r"^elysion", "Honda", "Elysion"),
+ ("Honda", r"^nsx", "Honda", "NSX"), ("Honda", r"^honda e$", "Honda", "e"),
+ ("Hongqi", r"^h9", "Hongqi", "H9"),
+ ("Hyundai", r"^h350", "Hyundai", "H350"), ("Hyundai", r"^h\s?100", "Hyundai", "H100"), ("Hyundai", r"^genesis", "Hyundai", "Genesis"),
+ ("Hyundai", r"^creta", "Hyundai", "Creta"), ("Hyundai", r"^grandeur", "Hyundai", "Grandeur"), ("Hyundai", r"^ix55", "Hyundai", "ix55"),
+ ("Hyundai", r"^equus", "Hyundai", "Equus"),
+ ("Infiniti", r"^fx", "Infiniti", "FX"), ("Infiniti", r"^q60", "Infiniti", "Q60"), ("Infiniti", r"^m\s?3", "Infiniti", "M"),
+ ("Infiniti", r"^g\s?37|^gs 37", "Infiniti", "G"), ("Infiniti", r"^ex\b", "Infiniti", "EX"), ("Infiniti", r"^qx80", "Infiniti", "QX80"),
+ ("Iveco", r"^daily|^50\s?c\b", "Iveco", "Daily"),
+ ("Jaguar", r"^xk", "Jaguar", "XK"),
+ ("Kia", r"^bongo", "Kia", "Bongo"), ("Kia", r"^ev2", "Kia", "EV2"), ("Kia", r"^magentis", "Kia", "Optima"),
+ ("Kia", r"^seltos", "Kia", "Seltos"), ("Kia", r"^cadenza", "Kia", "Cadenza"),
+ ("Lada", r"4x4", "Lada", "Niva"), ("Lada", r"^priora", "Lada", "Priora"),
+ ("Lamborghini", r"^gallardo", "Lamborghini", "Gallardo"), ("Lamborghini", r"^aventador", "Lamborghini", "Aventador"),
+ ("Lamborghini", r"^temerario", "Lamborghini", "Temerario"),
+ ("Lancia", r"^voyager", "Lancia", "Voyager"),
+ ("Lexus", r"^gs", "Lexus", "GS"), ("Lexus", r"^lc", "Lexus", "LC"), ("Lexus", r"^rz", "Lexus", "RZ"), ("Lexus", r"^rc", "Lexus", "RC"), ("Lexus", r"^lx", "Lexus", "LX"),
+ ("MG", r"^ehs", "MG", "HS"), ("MG", r"^mg7", "MG", "MG7"),
+ ("Maserati", r"^gran\s?cabrio", "Maserati", "GranCabrio"), ("Maserati", r"^quattrop", "Maserati", "Quattroporte"),
+ ("Mercedes-Benz", r"^mercedes amg gt|^mercedes amg 63", "Mercedes-Benz", "AMG GT"), ("Mercedes-Benz", r"^mercedes amg cle|^cle\b", "Mercedes-Benz", "CLE"),
+ ("Mercedes-Benz", r"^e?sprinter|^spinter(?!.*otobus)", "Mercedes-Benz", "Sprinter"), ("Mercedes-Benz", r"^sls", "Mercedes-Benz", "SLS AMG"),
+ ("Mercedes-Benz", r"^glk", "Mercedes-Benz", "GLK"), ("Mercedes-Benz", r"^viano", "Mercedes-Benz", "Viano"),
+ ("Mercedes-Benz", r"^eqv|^v klasse|^v classe", "Mercedes-Benz", "V Serisi"), ("Mercedes-Benz", r"maybach sl\b", "Mercedes-Benz", "SL"),
+ ("Mercedes-Benz", r"maybach gls", "Mercedes-Benz", "GLS"), ("Mercedes-Benz", r"^mclaren mp4", "McLaren", "MP4-12C"),
+ ("Mercedes-Benz", r"^mclaren 650", "McLaren", "650S"),
+ ("Mitsubishi", r"^l200", "Mitsubishi", "L200"), ("Mitsubishi", r"^l300", "Mitsubishi", "L300"),
+ ("Nissan", r"^gt r", "Nissan", "GT-R"), ("Nissan", r"^np\s?300", "Nissan", "Navara"), ("Nissan", r"^sentra", "Nissan", "Sentra"),
+ ("Nissan", r"^primastar", "Nissan", "Primastar"), ("Nissan", r"^altima", "Nissan", "Altima"), ("Nissan", r"^armada", "Nissan", "Armada"),
+ ("Nissan", r"^rogue", "Nissan", "Rogue"), ("Nissan", r"^400z", "Nissan", "Z"),
+ ("Opel", r"^ampera", "Opel", "Ampera"), ("Opel", r"^insignia", "Opel", "Insignia"), ("Opel", r"^crossland", "Opel", "Crossland"),
+ ("Peugeot", r"^4007", "Peugeot", "4007"), ("Peugeot", r"^expert\s?traveller", "Peugeot", "Traveller"), ("Peugeot", r"^3008", "Peugeot", "3008"),
+ ("Peugeot", r"^boxer", "Peugeot", "Boxer"),
+ ("Porsche", r"^panemera", "Porsche", "Panamera"), ("Porsche", r"carrera", "Porsche", "911"), ("Porsche", r"^spyder", "Porsche", "718"),
+ ("Proton", r"^sav+y", "Proton", "Savvy"), ("Proton", r"^waja", "Proton", "Waja"), ("Proton", r"^perdana", "Proton", "Perdana"),
+ ("Renault", r"^express", "Renault", "Express"), ("Renault", r"^boreal", "Renault", "Boreal"), ("Renault", r"^latitute", "Renault", "Latitude"),
+ ("Renault", r"^grand espace", "Renault", "Espace"), ("Renault", r"^kangoo", "Renault", "Kangoo"), ("Renault", r"^trafic", "Renault", "Trafic"),
+ ("Renault", r"^alpine a110", "Alpine", "A110"),
+ ("Rolls-Royce", r"^wraith", "Rolls-Royce", "Wraith"), ("Rolls-Royce", r"^dawn", "Rolls-Royce", "Dawn"), ("Rolls-Royce", r"^spectre", "Rolls-Royce", "Spectre"),
+ ("Seat", r"^alhamra", "Seat", "Alhambra"),
+ ("Smart", r"^smart eq.*forfour", "Smart", "ForFour"), ("Smart", r"^smart eq", "Smart", "ForTwo"),
+ ("SsangYong", r"^rodius", "SsangYong", "Rodius"), ("SsangYong", r"^xlv", "SsangYong", "Tivoli"),
+ ("Subaru", r"^tribeca", "Subaru", "Tribeca"), ("Suzuki", r"^kizashi", "Suzuki", "Kizashi"), ("Suzuki", r"^across", "Suzuki", "Across"),
+ ("Toyota", r"^urban cruiser", "Toyota", "Urban Cruiser"), ("Toyota", r"^hiace", "Toyota", "Hiace"), ("Toyota", r"^gt86", "Toyota", "GR86"),
+ ("Toyota", r"^sienna", "Toyota", "Sienna"), ("Toyota", r"^lexus lx", "Lexus", "LX"), ("Toyota", r"^lexus gs", "Lexus", "GS"),
+ ("Toyota", r"^lexus ls", "Lexus", "LS"), ("Toyota", r"^highl", "Toyota", "Highlander"), ("Toyota", r"prado", "Toyota", "Land Cruiser"),
+ ("Toyota", r"^granvia", "Toyota", "Granvia"), ("Toyota", r"^4runner", "Toyota", "4Runner"), ("Toyota", r"^harrier", "Toyota", "Harrier"),
+ ("Volkswagen", r"^tayron", "Volkswagen", "Tayron"), ("Volkswagen", r"^t\.?\s?porter|^transporter", "Volkswagen", "Transporter"),
+ ("Volkswagen", r"california(?!.*karavan)", "Volkswagen", "California"), ("Volkswagen", r"^cross caddy", "Volkswagen", "Caddy"),
+ ("Volkswagen", r"^eos", "Volkswagen", "Eos"), ("Volkswagen", r"^toura?eg", "Volkswagen", "Touareg"), ("Volkswagen", r"^crafter", "Volkswagen", "Crafter"),
+ ("Volkswagen", r"^tiguan", "Volkswagen", "Tiguan"), ("Volkswagen", r"^id\.?6", "Volkswagen", "ID.6"), ("Volkswagen", r"^teramont", "Volkswagen", "Teramont"),
+ ("Volkswagen", r"^taos", "Volkswagen", "Taos"),
+ ("Volvo", r"^c70", "Volvo", "C70"), ("Volvo", r"^ec40", "Volvo", "C40"),
+ ("XPeng", r"^g3", "XPeng", "G3"),
+]
+# Otomobil/hafif ticari olmayan tipler (kamyon, çekici, otobüs, karavan): hiç alınmaz
+SKIP = re.compile(r"^(kamyon|cekici|otobus)\b|\b(kamyon|otobus|cekici|karavan|motokaravan)\b|fuso|canter|^(npr|nlr|nnr|n wide|fsr|novo|visigo|trakker|t way|f max|f\s?[345]50)\b|morelo|\bhd\s?\d|cargo \d|^kamyon")
+
 def norm(s):
     s = str(s).replace("İ", "i").replace("I", "ı").lower()
     s = s.translate(str.maketrans("ıışğüöçë", "iisguoce"))
@@ -218,6 +323,15 @@ def route(tb, tip, db):
             return (b, m)
     return None
 
+def fix(tb, tip, db):
+    if tb not in BRANDS:
+        return None
+    t = norm(tip)
+    for src, rx, b, m in FIXES:
+        if src in BRANDS[tb] and re.search(rx, t) and m in db.get(b, []):
+            return (b, m)
+    return None
+
 def match_one(app_brands, db, t):
     if "Mini" in app_brands:
         for m in ("Countryman", "Clubman", "Paceman", "Aceman"):
@@ -265,7 +379,9 @@ def main():
         first = next(i for i, v in enumerate(vals) if v)
         last = max(i for i, v in enumerate(vals) if v)
         entry = [tip, first] + vals[first:last + 1]
-        hit = route(tb, tip, db) or (match_model(BRANDS[tb], db, tb, tip) if tb in BRANDS else None)
+        hit = route(tb, tip, db) or (match_model(BRANDS[tb], db, tb, tip) if tb in BRANDS else None) or fix(tb, tip, db)
+        if not hit and SKIP.search(norm(tip)):
+            continue
         if not hit and tb not in BRANDS:
             continue   # yalnızca belirli tipleri alınan başlıklar (motosiklet, otobüs vb. atlanır)
         if hit:
