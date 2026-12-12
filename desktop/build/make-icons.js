@@ -4,7 +4,7 @@ const root = path.join(__dirname, "..");
 // Masaüstü de yayın sürümü olarak derlenir: uygulama içinde ilan sitesi okuma kapalı
 fs.writeFileSync(path.join(root, "app", "index.html"),
   fs.readFileSync(path.join(root, "..", "index.html"), "utf8").replace("<!--AC_EDITION-->", '<script>window.AC_EDITION="release"</script>'));
-for (const f of ["gizlilik.html", "kvkk.html"]) fs.copyFileSync(path.join(root, "..", f), path.join(root, "app", f));
+for (const f of ["gizlilik.html", "kvkk.html", "kasko.js"]) fs.copyFileSync(path.join(root, "..", f), path.join(root, "app", f));
 fs.rmSync(path.join(root, "app", "ocr"), { recursive: true, force: true });
 fs.cpSync(path.join(root, "..", "ocr"), path.join(root, "app", "ocr"), { recursive: true });
 fs.rmSync(path.join(root, "app", "vendor"), { recursive: true, force: true });

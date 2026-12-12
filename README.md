@@ -5,6 +5,7 @@ Türkiye ikinci el araç piyasası için ekspertiz ön raporu: fiyat analizi, kr
 | Klasör | İçerik |
 |---|---|
 | `index.html` | Uygulamanın tamamı (tek dosyalık web sayfası) |
+| `kasko.js` | TSB kasko değer listesi (`tools/kasko_build.py` ile üretilir) |
 | `android/` | Android uygulaması (WebView). `./build.sh` → `ArabaCheck.apk` |
 | `desktop/` | Windows / Mac / Linux uygulaması (Electron). `npm install` → `npm run dist:win` |
 
@@ -32,6 +33,22 @@ Ekran görüntüleri Claude (Anthropic) ile okunabilir: marka, model, fiyat, km,
 Baloncuğa dokununca o anki ekran kullanıcının onayladığı Android ekran yakalama ile alınır (ekran görüntüsü almakla aynı;
 siteye hiçbir istek gönderilmez), "Analiz et" ile ArabaCheck'e aktarılır ve rapor açılır. Uzun basma veya bildirimdeki
 "Kapat" baloncuğu kapatır. İlk kullanımda "Diğer uygulamaların üzerinde göster" izni ve ekran yakalama onayı istenir.
+
+## Kasko değer listesi (fiyat temeli)
+
+Piyasa değeri, Türkiye Sigorta Birliği'nin aylık **kasko değer listesinden** hesaplanır (`kasko.js`). Liste marka/model/donanım
+ve model yılı bazında değer verir; uygulama ilandaki motor, yakıt, vites ve paket bilgisine en yakın donanımları seçer, ardından
+kasko değerini ilan piyasasına çevirir (ucuz araçlar kaskonun biraz üstünde, pahalılar altında el değiştirir) ve km, hasar,
+bakım gibi düzeltmeleri uygular. Listede olmayan yıllar (2012 öncesi) ve modeller için eski fiyat motoru kullanılır.
+
+Her ay yeni liste çıktığında:
+
+```bash
+pip install openpyxl   # bir kez
+python3 tools/kasko_build.py Kasko_YYYYMMDD.xlsx
+```
+
+Komut `kasko.js` dosyasını yeniler; ardından Android ve Windows sürümlerini yeniden derleyin. Eşlenemeyen tipleri görmek için `-v` ekleyin.
 
 ## Sürümler: kişisel ve yayın
 
