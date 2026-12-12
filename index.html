@@ -2346,6 +2346,10 @@ const KS_AUTO = /\b(at\d?|a\/t|dsg|edc|cvt|e-?cvt|xtronic|multidrive|otomatik|au
 const KS_MANUAL = /\b(mt\d?|\dmt|m\/t|manuel|manual)\b/;
 // performans / özel sürümler: kullanıcı yazmadıkça ortalamaya katılmaz
 const KS_PERF = /\b(m[2-8]|m\d{3}[id]?|amg|rs\s?\d|rs|svr|sv|gt[234]|gts|gt|turbo\s?s|competition|cs|type\s?r|sti|wrx|gti|gsi|opc|nismo|jcw|works|srt|trackhawk|gr|black|speciale|performance|quadrifoglio|maybach|st(?! line)|raptor|shelby)\b/g;
+// "C 200 AMG", "SLK 250 1.8 AMG" gibi tipler AMG donanım paketidir; performans AMG'si "MERCEDES-AMG", "SLK 55 AMG" gibi yazılır
+const ksPerfToks = t => { let ms = [...new Set(t.match(KS_PERF) || [])];
+  if (ms.includes("amg") && !/\bmercedes amg\b/.test(t) && !/\b(35|43|45|53|55|63|65)\b/.test(t) && /\b\d{3}[a-z]?\b/.test(t)) ms = ms.filter(m => m !== "amg");
+  return ms; };
 const KS_SEMI = /\b(dualogic|easytronic|amt|etg|ags|asg|mmt|robotize)\b/;
 const ksFuel = t => KS_EV.test(t) ? "Elektrik" : KS_DIESEL.test(t) ? "Dizel" : (KS_HYBRID.test(t) && !KS_MILD.test(t)) ? "Hibrit" : "Benzin";
 const ksVal = (e, yi) => (yi >= e[1] && yi < e[1] + e.length - 2) ? e[2 + yi - e[1]] : 0;
@@ -2359,7 +2363,7 @@ function ksScore(tip, c, userToks){
   if (disp && td) s += td === disp ? 3 : -2;
   if (c.hp > 40){ const nums = (t.match(/\b\d{2,3}\b/g) || []).map(Number); if (nums.some(n => n >= 50 && Math.abs(n - c.hp) <= Math.max(3, c.hp*0.03))) s += 2; }
   if (c.fuel){ const f = ksFuel(t), u = c.fuel === "LPG" ? "Benzin" : c.fuel; s += f === u ? 1 : -3; }
-  for (const m of new Set(t.match(KS_PERF) || [])) if (!userToks.includes(m.replace(/\s+/g, ""))) s -= 1.5;
+  for (const m of ksPerfToks(t)) if (!userToks.includes(m.replace(/\s+/g, ""))) s -= 1.5;
   const BODY = /\b(hb|hatchback|sw|touring|tourer|estate|kombi|wagon|variant|avant|cabrio|cabriolet|coupe|roadster|spider|van|panelvan|camlivan|gran|grand|long|lwb)\b/g;
   for (const m of t.match(BODY) || []) if (!userToks.includes(m)) s -= 0.6;
   for (let i = 0; i < userToks.length; i++){
@@ -2374,10 +2378,14 @@ function ksScore(tip, c, userToks){
 const ksRatioCache = new Map();
 function ksModelRatios(key, ents){
   if (ksRatioCache.has(key)) return ksRatioCache.get(key);
+  // performans sürümleri (SLK 55 AMG gibi) yıllar arası farklı değer kaybeder: önce normal tipler kullanılır,
+  // o yıl yalnızca performans tipi varsa oranı en çok yılda %10 kayıpla sınırlanır
+  const normal = ents.filter(e => !ksPerfToks(" " + ksTokens(e[0]).join(" ") + " ").length);
+  const ratio = (es, yi) => { const rs = es.map(e => [ksVal(e, yi), ksVal(e, yi-1)]).filter(([a,b]) => a > 0 && b > 0).map(([a,b]) => a/b); return rs.length ? median(rs) : 0; };
   const r = [1];
   for (let yi = 1; yi < KASKO.n; yi++){
-    const rs = ents.map(e => [ksVal(e, yi), ksVal(e, yi-1)]).filter(([a,b]) => a > 0 && b > 0).map(([a,b]) => a/b);
-    r.push(rs.length ? clamp(median(rs), 0.78, 1) : 0);
+    const a = ratio(normal, yi), b = a ? 0 : ratio(ents, yi);
+    r.push(a ? clamp(a, 0.78, 1) : b ? clamp(b, 0.9, 1) : 0);
   }
   ksRatioCache.set(key, r); return r;
 }
@@ -2498,9 +2506,11 @@ function analyze(c){
   const GEAR = {e:{o:0.05, y:-0.02, m:-0.03}, m:{o:0.04, y:-0.02, m:-0.02}, p:{o:0.02, y:-0.03, m:-0.06}}[cls] || {o:0.04, y:-0.02, m:-0.02};
   const gearAdj = (c.gear==="Otomatik" ? GEAR.o : c.gear==="Yarı Otomatik" ? GEAR.y : GEAR.m) * (age > 15 ? 0.5 : 1);
   // kasko listesinde vites ayrımı varsa fark zaten temel değerde; yoksa model fiilen tek vitesle satılıyor demektir
-  if (!ks || ks.weak) adj.push(["Vites tipi: " + c.gear, gearAdj]);
+  // listenin kapsamadığı eski yıllarda kaskonun ağırlığı azaldıkça fark kademeli olarak geri gelir (yıllar arası sıçrama olmasın)
+  const ksOff = !ks ? 1 : ks.weight != null ? 1 - ks.weight : 0;
+  if (ksOff > 0) adj.push(["Vites tipi: " + c.gear, gearAdj * ksOff]);
   const fuelAdj = {Dizel:0.03, Benzin:0, LPG:-0.07, Hibrit:0.05, Elektrik:0}[c.fuel] ?? 0;
-  if (fuelAdj && (!ks || ks.weak)) adj.push(["Yakıt tipi: " + c.fuel, fuelAdj]);
+  if (fuelAdj && ksOff > 0) adj.push(["Yakıt tipi: " + c.fuel, fuelAdj * ksOff]);
   // Boya/değişen: yeni araçta değeri çok daha fazla düşürür, eski araçta etkisi azalır
   const dmgAge = age <= 3 ? 1.5 : age <= 8 ? 1.2 : age <= 15 ? 1 : 0.6;
   const painted = c.painted * -0.012 * dmgAge, changed = c.changed * -0.03 * dmgAge;
