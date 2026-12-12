@@ -2853,7 +2853,7 @@ function finish(c, a){
   if (priceFlag==="check") tips.push(`İlan fiyatı tahminden çok farklı (%${Math.abs(Math.round(diff*100))} ${diff>0?"yüksek":"düşük"}). Önce fiyatın ve model/paket bilgisinin doğru girildiğini kontrol edin; sonra aşağıdaki "Gerçek ilanlarla doğrula" bölümüne benzer ilanları yapıştırarak tahmini düzeltin.`);
   else if (priceFlag) tips.push("Fiyat piyasanın belirgin şekilde altında. Kapora istenmesi, aracın görülmeden ödeme talebi veya acele ettirme varsa dolandırıcılık riskine karşı dikkatli olun.");
   else if (diff!==null && diff>0.05) tips.push(`İlan fiyatı tahmini değerin %${Math.round(diff*100)} üzerinde. ${tl(Math.max(0,c.price-market.mid))} civarında pazarlık payı aramak makul.`);
-  else if (diff!==null && diff<-0.03) tips.push("Fiyat piyasa ortalamasının altında; ekspertiz temiz çıkarsa avantajlı bir alım olabilir.");
+  else if (diff!==null && diff<-0.03) tips.push("Fiyat piyasa ortalamasının altında; ekspertiz temiz çıkarsa avantajlı bir alım olabilir. Pazarlık payı sınırlı, %3–6 civarı küçük bir indirim istemek yeterli.");
   else if (diff!==null) tips.push("Fiyat piyasa ortalamasıyla uyumlu; küçük bir pazarlık payı hâlâ mümkün.");
   else tips.push("İlan fiyatını girerseniz fiyat uygunluğunu da değerlendirebiliriz.");
   const highIssue = issues.find(i=>i.s===3);
@@ -3139,17 +3139,25 @@ function render(r){
 const slug = s => norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function renderDeal(r){
   const c = r.car, m = r.market, d = r.diff;
-  const over = d!==null && d > 0.03;
+  const over = d!==null && d > 0.03, cheap = c.price > 0 && c.price <= m.mid * 1.01;
+  // ilan piyasa ortasının altındaysa hedef ve ilk teklif ilanın kendi fiyatından küçük bir indirimle hesaplanır
+  // (piyasa ortası ilandan pahalı olacağından "hedef" olamaz)
+  const r1k = x => Math.round(x/1000)*1000;
+  const p = c.price > 0 ? c.price : 0, tRaw = p ? Math.min(m.mid, p*0.97) : m.mid;
+  // ilk teklif: hedeften ~%3, ilandan ~%6 aşağıda; ilan pahalılaştıkça kademeli olarak piyasa alt sınırına iner
+  const fRaw = p ? Math.min(tRaw*0.97, p*0.94, p > m.mid ? Math.max(m.min, m.mid*0.97 - (p - m.mid)) : Infinity) : m.min;
+  const target = r1k(tRaw), first = r1k(fRaw);
   $("#r-deal").classList.toggle("hot", over);
-  $("#r-deal-badge").innerHTML = d===null ? `<span class="badge b-neu">Fiyat girilmedi</span>` : over ? `<span class="badge b-warn">İlan %${Math.round(d*100)} pahalı</span>` : `<span class="badge b-good">Fiyat makul</span>`;
+  $("#r-deal-badge").innerHTML = d===null ? `<span class="badge b-neu">Fiyat girilmedi</span>` : over ? `<span class="badge b-warn">İlan %${Math.round(d*100)} pahalı</span>` : d < -0.03 ? `<span class="badge b-good">İlan %${Math.round(-d*100)} ucuz</span>` : `<span class="badge b-good">Fiyat makul</span>`;
   $("#r-deal-sub").textContent = over
     ? `Bu ilan tahmini değerin ${tl(c.price - m.mid)} üzerinde. Aynı model ve yılda ${tlShort(m.mid)} ve altındaki ilanlara bakın.`
     : d===null ? "İlan fiyatını girerseniz pahalı olup olmadığını ve hedef fiyatı gösteririz. Aşağıdaki linkler piyasa ortasının altındaki ilanları açar."
+    : cheap && d < -0.03 ? `İlan zaten piyasa ortasının ${tl(m.mid - c.price)} altında. Pazarlık payı sınırlı: %3–6 civarı küçük bir indirim isteyin; ekspertiz temiz çıkarsa fiyat avantajlı.`
     : "Fiyat piyasa aralığında. Yine de aynı model ve yıldaki daha uygun ilanlara göz atabilirsiniz.";
   $("#r-deal-top").innerHTML = `
-    <div class="pr tg"><div>Hedef fiyat (piyasa ortası)</div><b>${tl(m.mid)}</b></div>
-    <div class="pr"><div>Pazarlıkta ilk teklif</div><b>${tl(m.min)}</b></div>
-    <div class="pr"><div>${c.price ? "İlana göre tasarruf" : "Piyasa üst sınırı"}</div><b class="${c.price && c.price>m.mid ? "pos":""}">${c.price ? (c.price>m.mid ? tl(c.price-m.mid) : "—") : tl(m.max)}</b></div>`;
+    <div class="pr tg"><div>${tRaw < m.mid ? "Hedef fiyat (ilandan küçük indirim)" : "Hedef fiyat (piyasa ortası)"}</div><b>${tl(target)}</b></div>
+    <div class="pr"><div>Pazarlıkta ilk teklif</div><b>${tl(first)}</b></div>
+    <div class="pr"><div>${!p ? "Piyasa üst sınırı" : p < m.mid ? "Piyasa ortasına göre avantaj" : "Hedefe inerse tasarruf"}</div><b class="${p ? "pos":""}">${!p ? tl(m.max) : p < m.mid ? tl(r1k(m.mid-p)) : tl(p-target)}</b></div>`;
   // Aracın TÜM özellikleri sabit: marka, model, paket, yıl, yakıt, vites; km ilandakinden fazla değil
   // Üst sınır: piyasa ortası; ilan zaten daha ucuzsa ilanın kendi fiyatı (daha pahalı ilan "daha uygun" değildir)
   const y = c.year, max = Math.round(Math.min(m.mid, c.price > 0 ? c.price : Infinity)/1000)*1000;
@@ -3177,7 +3185,7 @@ function renderDeal(r){
   const ic = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const chips = [`${r.brand} ${r.model}`, `${y} model`, c.fuel, c.gear, `≤ ${fmt(kmMax)} km`, `≤ ${tlShort(max)}`];
   $("#r-deal-spec").innerHTML = `<span class="ds-l">Aramada</span>` + chips.map(t=>`<span class="ds">${esc(t)}</span>`).join("") ;
-  dealCtx = {key:[slug(r.brand),slug(r.model),slug(pkg),y,c.fuel,c.gear,Math.round(max/50000)].join("|"), max, mid:m.mid, min:m.min,
+  dealCtx = {key:[slug(r.brand),slug(r.model),slug(pkg),y,c.fuel,c.gear,Math.round(max/50000)].join("|"), max, mid:target, min:first,
     sites:[{id:"arabam",name:"arabam.com",url:arb},{id:"sahibinden",name:"sahibinden.com",url:sah},{id:"google",name:"Google",url:ggl}], ic, asked:null};
   renderDealLinks();
 
