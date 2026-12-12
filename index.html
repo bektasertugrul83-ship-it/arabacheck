@@ -1300,9 +1300,15 @@ function tierPenalty(np){
 // (Kasım 2026: 1995 Corolla 1.6 GLi ≈ 380 B, 2001 Corolla ≈ 450 B, 2008 Corolla ≈ 725 B; 1995-96 E 200/220 ≈ 500 B;
 //  1995-96 Civic ≈ 270 B ₺ — aynı yaştaki Vectra/Şahin ≈ 185-220 B ₺)
 const OLD_TAIL = {"Toyota":0.947, "Honda":0.918, "Mercedes-Benz":0.91};
-function residual(age, d, cls, brand){
-  if (age <= 0) return Math.min(0.9, residual(1, d, cls, brand) * 1.17);   // pahalı araçta 1 yaşa göre sıçramasın
-  const tail = (brand && OLD_TAIL[brand]) || (cls === "p" ? 0.89 : 0.91);
+// Aranan üstü açık / spor modeller eskidikçe "klasik" talep görür ve yavaş değer kaybeder
+// (Aralık 2026 ilanları: 1997 SLK 200 ≈ 850 B ₺; aynı yaştaki E 200 ≈ 500 B ₺)
+const CLASSIC = new Set(["Mercedes-Benz|SLK", "Mercedes-Benz|SLC", "Mercedes-Benz|SL", "Mercedes-Benz|CLK", "BMW|Z3", "BMW|Z4",
+  "Mazda|MX-5", "Mazda|RX-8", "Porsche|911", "Porsche|Boxster", "Porsche|Cayman", "Audi|TT", "Toyota|Supra", "Toyota|GR86", "Subaru|BRZ",
+  "Honda|Prelude", "Ford|Mustang", "Chevrolet|Camaro", "Chevrolet|Corvette", "Alfa Romeo|Brera", "Volkswagen|Scirocco"]);
+function residual(age, d, cls, brand, model){
+  if (age <= 0) return Math.min(0.9, residual(1, d, cls, brand, model) * 1.17);   // pahalı araçta 1 yaşa göre sıçramasın
+  let tail = (brand && OLD_TAIL[brand]) || (cls === "p" ? 0.89 : 0.91);
+  if (model && CLASSIC.has(brand + "|" + model)) tail = Math.max(tail, 0.935);
   return 0.85 * Math.pow(d, Math.min(age, 5)) * Math.pow(0.975, Math.min(8, Math.max(0, age - 5))) * Math.pow(tail, Math.max(0, age - 13));
 }
 // Çalışır durumdaki bir aracın sınıfına göre taban değeri (TL, Kasım 2026)
@@ -2478,9 +2484,9 @@ function analyze(c){
   // yıllık değer koruma en az %78 (en hızlı kaybeden lüks markalarda bile yılda ~%22'den fazla düşmez)
   const depr = Math.max(0.78, ((brand && BRAND_DEPR[brand]) || (cls==="p" ? 0.89 : cls==="m" ? 0.895 : 0.9)) - tierPenalty(newPrice) * ((brand && TIER_BRAND[brand]) ?? 1));
   const floorV = (FLOOR_VALUE[cls] || 175000) * (1 + 0.01 * Math.max(0, 31 - age));
-  const baseOld = Math.max(newPrice * residual(age, depr, cls, brand), floorV);
+  const baseOld = Math.max(newPrice * residual(age, depr, cls, brand, model), floorV);
   // Kasko değer listesi varsa temel değer ondan gelir (resmî, her ay güncellenen; motor/paket farkını da içerir)
-  let ks = kaskoValue(brand, model, c, a => residual(a, depr, cls, brand));
+  let ks = kaskoValue(brand, model, c, a => residual(a, depr, cls, brand, model));
   let base = baseOld;
   if (ks){
     if (!ks.specific && perf > 1){ ks.v *= perf; if (ks.vFrom) ks.vFrom *= perf; }
@@ -2489,7 +2495,7 @@ function analyze(c){
     // kasko/eski motor oranıyla ölçeklenir; bu oranın etkisi yıl farkıyla azalır (16 yılda tamamen eski motor)
     if (ks.from && c.year < ks.from){
       const fa = NOW_YEAR - ks.from, ff = (FLOOR_VALUE[cls] || 175000) * (1 + 0.01 * Math.max(0, 31 - fa));
-      const fromKs = Math.max(ks.vFrom * kaskoMarket(ks.vFrom, brand), ff), fromOld = Math.max(newPrice * residual(fa, depr, cls, brand), ff);
+      const fromKs = Math.max(ks.vFrom * kaskoMarket(ks.vFrom, brand), ff), fromOld = Math.max(newPrice * residual(fa, depr, cls, brand, model), ff);
       const w = clamp(1 - (ks.from - c.year) / 16, 0, 1);
       base = Math.max(baseOld * Math.pow(fromKs / fromOld, w), floorV); ks.weight = w;
       if (w < 0.5){ ks.gearKnown = false; ks.specific = false; ks.byPkg = false; ks.weak = true; }
