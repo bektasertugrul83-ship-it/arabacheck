@@ -368,6 +368,7 @@ def main():
     years = [int(y) for y in head[4:] if y]
     data, unmatched = {}, {}
     n_ok = n_un = 0
+    micro = set()   # motosiklet başlığından gelen L6e/L7e mikro araçlar (piyasa ≈ kasko, ucuz-eski araç primi uygulanmaz)
     for r in rows[2:]:
         tb = str(r[2] or "").strip()
         if tb not in BRANDS and tb not in ROUTE_SRC:
@@ -386,11 +387,12 @@ def main():
             continue   # yalnızca belirli tipleri alınan başlıklar (motosiklet, otobüs vb. atlanır)
         if hit:
             data.setdefault(hit[0] + "|" + hit[1], []).append(entry); n_ok += 1
+            if tb == "MOTORSIKLET": micro.add(hit[0] + "|" + hit[1])
         else:
             data.setdefault(BRANDS[tb][0] + "|*", []).append(entry); n_un += 1
             unmatched.setdefault(tb, []).append(tip)
     js = "/* TSB kasko değer listesi (" + title + ") — tools/kasko_build.py ile üretildi, elle düzenlemeyin. Değerler bin TL. */\n"
-    js += "window.KASKO=" + json.dumps({"title": title, "y0": years[0], "n": len(years), "d": data},
+    js += "window.KASKO=" + json.dumps({"title": title, "y0": years[0], "n": len(years), "micro": sorted(micro), "d": data},
                                        ensure_ascii=False, separators=(",", ":")) + ";\n"
     with open(out, "w", encoding="utf-8") as f:
         f.write(js)
