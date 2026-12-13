@@ -2575,7 +2575,7 @@ const KS_EV = /\b(elektrik\w*|electric|kwh|\d+(\.\d+)?\s?kw|e-?tron|bev|ev)\b/;
 const KS_AUTO = /\b(at\d?|a\/t|dsg|edc|cvt|e-?cvt|xtronic|multidrive|otomatik|automatic|auto|tiptronic|steptronic|s\s?tronic|\d?g-?tronic|9g|7g|8g|dct|edct|tct|ddct|multitronic|durashift|sportshift|aisin|s-?cvt|ivt|powershift|eat\d|pdk|\d{2,3}\s?[di]?a|da)\b/;
 const KS_MANUAL = /\b(mt\d?|\dmt|m\/t|manuel|manual)\b/;
 // performans / özel sürümler: kullanıcı yazmadıkça ortalamaya katılmaz
-const KS_PERF = /\b(m[2-8]|m\d{3}[id]?|amg|rs\s?\d|rs|svr|sv|gt[234]|gts|gt|turbo\s?s|competition|cs|type\s?r|sti|wrx|gti|gsi|opc|nismo|jcw|works|srt|trackhawk|gr|black|speciale|performance|quadrifoglio|maybach|st(?! line)|raptor|shelby)\b/g;
+const KS_PERF = /\b(m[2-8]|m\d{3}[id]?|amg|rs\s?\d|rs|s[3-8]|sq[5-8]|svr|sv|gt[234]|gts|gt|turbo\s?s|competition|cs|type\s?r|sti|wrx|gti|gsi|opc|nismo|jcw|works|srt|trackhawk|gr|black|speciale|performance|quadrifoglio|maybach|st(?! line)|raptor|shelby)\b/g;
 // "C 200 AMG", "SLK 250 1.8 AMG" gibi tipler AMG donanım paketidir; performans AMG'si "MERCEDES-AMG", "SLK 55 AMG" gibi yazılır
 const ksPerfToks = t => { let ms = [...new Set(t.match(KS_PERF) || [])];
   if (ms.includes("amg") && !/\bmercedes amg\b/.test(t) && !/\b(35|43|45|53|55|63|65)\b/.test(t) && /\b\d{3}[a-z]?\b/.test(t)) ms = ms.filter(m => m !== "amg");
@@ -2599,7 +2599,8 @@ function ksScore(tip, c, userToks){
   for (let i = 0; i < userToks.length; i++){
     const w = userToks[i];
     if (/^\d\.\d$/.test(w)) continue;
-    if (t.includes(" " + w + " ")) s += /\d/.test(w) && w.length >= 3 ? 2 : w.length >= 3 ? 1 : 0.5;
+    // "520i", "1.6" gibi motor kodları ve "60 TFSI", "55 TDI" gibi iki haneli güç kodları güçlü ipucudur
+    if (t.includes(" " + w + " ")) s += /\d/.test(w) && w.length >= 3 ? 2 : /^\d{2}$/.test(w) ? 1.5 : w.length >= 3 ? 1 : 0.5;
     if (i && t.includes(" " + userToks[i-1] + " " + w + " ")) s += 1;
   }
   return s;
@@ -2658,7 +2659,10 @@ function kaskoValue(brand, model, c, R){
     const kind = e => { const t = " " + ksTokens(e[0]).join(" ") + " "; return KS_SEMI.test(t) ? "y" : KS_AUTO.test(t) ? "o" : "m"; };
     const want = {"Otomatik":"o", "Yarı Otomatik":"y"}[c.gear] || "m";
     const sub = group.filter(e => kind(e) === want);
-    if (sub.length >= 1 && sub.length < group.length && (sub.length >= 2 || group.length <= 4) && sub.length >= group.length * 0.15){ group = sub; gearKnown = true; }
+    // vites ayrımı modelin güncel kuşağını tamamen elemesin (listede vites yazmayan "A8 L 60 TFSI" gibi tipler manuel sanılır)
+    // (yıldan bağımsız ölçüt: ayrılan tiplerin en yeni yılı, grubun en yenisinden 2 yıldan eski olmamalı)
+    const newest = es => Math.min(...es.map(e => e[1]));
+    if (sub.length >= 1 && sub.length < group.length && (sub.length >= 2 || group.length <= 4) && sub.length >= group.length * 0.15 && newest(sub) <= newest(group) + 2){ group = sub; gearKnown = true; }
     else if (sub.length === group.length) gearKnown = group.some(e => kind(e) !== "m") || ents.some(e => kind(e) !== "m");
   }
   // birden çok donanım kaldıysa paket seçimine göre alt / orta / üst donanım değeri
@@ -2687,7 +2691,8 @@ function kaskoMarket(kv, brand, age, micro){
   // ucuz eski araçlarda kasko piyasanın gerisinde kalır; içinde bulunulan model yılında ise kasko = sıfır liste fiyatı,
   // ikinci el bunu geçmez (Arora S1, Citroen Ami, Bajaj Qute gibi mikro araçlar)
   if (kv < 1e6) r = age === 0 ? 0.97 : r + 0.08 * Math.log2(1e6 / Math.max(kv, 150000));
-  if (kv > 2e6) r -= 0.1 * Math.log2(kv / 2e6) * ((brand && TIER_BRAND[brand]) ?? 1);
+  // pahalı araçlarda ilanlar kaskonun altında kalır; eğim 2023 i7 (orijinal, ilan ≈ kasko × 0,95) ve 2025 A8 ilanlarıyla ayarlandı
+  if (kv > 2e6) r -= 0.07 * Math.log2(kv / 2e6) * ((brand && TIER_BRAND[brand]) ?? 1);
   return clamp(r, 0.6, 1.3);
 }
 
