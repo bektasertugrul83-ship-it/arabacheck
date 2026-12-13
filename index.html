@@ -1621,7 +1621,7 @@ const NOW_YEAR = 2026;
 function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2600)}
 
 // Yazı tanımanın sık karıştırdığı harfleri eşitle (Avdi→Audi, Merceces→Mercedes, 0pel→Opel…)
-const ocrKey = s => norm(s).replace(/[-\s.]/g,"").replace(/rn/g,"m").replace(/vv/g,"w").replace(/[v]/g,"u").replace(/0/g,"o").replace(/[1|]/g,"l").replace(/5/g,"s").replace(/8/g,"b");
+const ocrKey = s => norm(s).replace(/[-\s.]/g,"").replace(/rn/g,"m").replace(/vv/g,"w").replace(/[v]/g,"u").replace(/0/g,"o").replace(/[1|i]/g,"l").replace(/5/g,"s").replace(/8/g,"b");
 function editDist(a, b){
   if (Math.abs(a.length - b.length) > 2) return 9;
   const d = Array.from({length:a.length+1}, (_,i)=>[i, ...Array(b.length).fill(0)]);
@@ -1646,19 +1646,46 @@ function findBrand(name){
   for (const b of [...Object.keys(DB), ...Object.keys(BRAND_ALIASES)]){ const bk = ocrKey(b), dd = editDist(k, bk); if (dd < bd && dd <= fuzzyMax(bk)){ bd = dd; best = BRAND_ALIASES[b] || b; } }
   return best;
 }
+// Seri + ayrıntı (model/paket) alanından modeli seç: seri tam bir model adıysa o; değilse ayrıntının ilk kelimeleri
+// tam bir model adıysa o ("i Serisi" + "i7 xDrive60" → i7); yoksa serinin benzerlik eşleşmesi
+// Metinde OCR hatasıyla yazılmış model adı: tek kelime ya da bitişik iki kelime, OCR anahtarı birebir aynı olmalı
+function ocrModelIn(brand, words){
+  const keys = new Map(Object.keys(DB[brand].models).map(m => [ocrKey(m), m]));
+  const t = words.trim().split(/\s+/);
+  for (let i = 0; i < t.length; i++) for (const s of [t[i], t[i] + (t[i+1] || "")]){
+    if (!/[a-z]/.test(s) || !/[0-9il|]/.test(s)) continue;   // yalnızca harf + rakam/I karışabilen kelimeler
+    const k = ocrKey(s); if (k.length >= 2 && keys.has(k)) return keys.get(k); }
+  return null;
+}
+function pickModel(brand, seri, detail){
+  if (!brand || !DB[brand]) return null;
+  const ms = Object.keys(DB[brand].models), flat = s => norm(s).replace(/[-\s]/g,"");
+  const exact = s => s ? ms.find(m => flat(m) === flat(s)) : null;
+  const t = String(detail || "").trim().split(/\s+/);
+  // seri + ayrıntının ilk kelimesi bir model adıysa önce o ("Egea" + "Cross 1.4" → Egea Cross)
+  const sx = seri && detail ? exact(seri + " " + t[0]) : null; if (sx) return sx;
+  const e = exact(seri); if (e) return e;
+  // BMW M modelleri: "M Serisi" + "M4 Competition" → 4 Serisi (performans sürümü motor adından ayrıca algılanır)
+  if (brand === "BMW" && detail){ const bm = norm(detail).match(/^m\s?([1-8])\b/); if (bm && exact(bm[1] + " Serisi")) return bm[1] + " Serisi"; }
+  const d = detail ? (exact(t.slice(0, 2).join(" ")) || exact(t[0])) : null; if (d) return d;
+  return findModel(brand, seri || detail);
+}
 function findModel(brand, name){
   if(!brand || !DB[brand]) return null;
   const n = norm(name).replace(/[-\s]/g,""); if(!n) return null;
   const ms = Object.keys(DB[brand].models);
   const hit = ms.find(m => norm(m).replace(/[-\s]/g,"") === n)
       || ms.filter(m => n.startsWith(norm(m).replace(/[-\s]/g,""))).sort((a,b)=>b.length-a.length)[0]
-      || ms.find(m => norm(m).replace(/[-\s]/g,"").startsWith(n));
+      || (n.length >= 2 ? ms.find(m => norm(m).replace(/[-\s]/g,"").startsWith(n)) : null);
   if (hit) return hit;
   // "Range Rover" marka sanılıp model "Sport/Velar/Evoque" yazıldıysa
   if (brand==="Land Rover" && !/^rangerover/.test(n)){ const rr = findModel(brand, "Range Rover " + name); if (rr && rr!=="Range Rover") return rr; }
   const k = ocrKey(n);
   let best = null, bd = 9;
-  for (const m of ms){ const mk = ocrKey(m), dd = editDist(k, mk); if (dd < bd && dd <= fuzzyMax(mk)){ bd = dd; best = m; } }
+  // "i Serisi", "M Serisi" gibi aile adları benzerlikle başka bir seriye ("1 Serisi") çevrilmez
+  const fam = s => /serisi$/.test(s) ? s.slice(0, -6) : null;
+  for (const m of ms){ const mk = ocrKey(m), dd = editDist(k, mk), mn = norm(m).replace(/[-\s]/g,""); if (fam(n) != null && fam(mn) != null && fam(n) !== fam(mn)) continue;
+    if (dd < bd && dd <= fuzzyMax(mk)){ bd = dd; best = m; } }
   return best;
 }
 
@@ -1694,7 +1721,7 @@ function parseLink(url){
   const brandKeys = [...Object.keys(BRAND_ALIASES), ...Object.keys(DB).map(norm)].sort((a,b)=>b.length-a.length);
   for (const k of brandKeys){ const kk = k.replace(/-/g," "); if (words.includes(" "+kk+" ")){ const b = findBrand(k);
     // az bilinen markalar ("gaz", "volta", "falcon" gibi sıradan kelimelere benzer): modeli de geçmeli
-    if (NICHE_BRANDS.has(b) && !Object.keys(DB[b].models).some(m => words.includes(" "+norm(m).replace(/-/g," ")+" "))) continue;
+    if (NICHE_BRANDS.has(b) && !Object.keys(DB[b].models).some(m => words.includes(" "+norm(m).replace(/-/g," ")+" ")) && !ocrModelIn(b, words)) continue;
     out.brand = b; break; } }
   if (out.brand){
     const ms = Object.keys(DB[out.brand].models).sort((a,b)=>b.length-a.length);
@@ -1708,6 +1735,8 @@ function parseLink(url){
       let i = flat.indexOf(mm); while (i >= 0 && /\d/.test(mm.slice(-1)) && /\d/.test(flat[i + mm.length] || "")) i = flat.indexOf(mm, i + 1);
       if (i >= 0){ out.model = m; break; } } }
   }
+  // OCR karışıklığı: "SI" / "S 1" → S1 (I, l ve 1 birbirine karışır)
+  if (out.brand && !out.model) out.model = ocrModelIn(out.brand, words) || undefined;
   // BMW / Mercedes motor koduyla yazılır: "520i" → 5 Serisi, "C 200" → C Serisi, "E 220 d" → E Serisi
   if (out.brand === "BMW" && !out.model){ const bm = words.match(/\s([1-8])\s?(\d{2})\s?(i|d|e|xi|xd)?\s/); if (bm) out.model = `${bm[1]} Serisi`; }
   if (out.brand === "Mercedes-Benz" && !out.model){ const mm = words.match(/\s(a|b|c|e|s|g)\s?(\d{3})\s/); if (mm) out.model = `${mm[1].toUpperCase()} Serisi`; }
@@ -1841,9 +1870,8 @@ function parseListing(text){
   // Marka / seri / model
   const marka = field(L, ["Marka"]), seri = field(L, ["Seri"]), modelF = field(L, ["Model"]);
   if (marka) o.brand = findBrand(marka) || marka;
-  if (seri){ o.model = seri; if (modelF && norm(modelF)!==norm(seri)) o.engine = modelF; }
-  else if (modelF) o.model = modelF;
-  if (o.brand && o.model && DB[o.brand]){ const fm = findModel(o.brand, o.model); if (fm) o.model = fm; }
+  if (seri){ if (modelF && norm(modelF)!==norm(seri)) o.engine = modelF; }
+  if (seri || modelF) o.model = pickModel(o.brand, seri, seri ? modelF : null) || seri || modelF;
   if (!o.brand){ // başlıktan dene
     const p = parseLink("https://x.com/" + encodeURIComponent(L.slice(0,40).join(" ").replace(/\s+/g,"-")));
     if (p){ if(p.brand) o.brand=p.brand; if(p.model) o.model=p.model; if(p.year && !o.year) o.year=p.year; }
@@ -1938,7 +1966,7 @@ ${text.slice(0, 14000)}`;
     if (!v || typeof v!=="object") return null;
     const o = {};
     if (v.marka) o.brand = findBrand(v.marka) || String(v.marka);
-    if (v.model){ o.model = String(v.model); if (o.brand && DB[o.brand]){ const fm = findModel(o.brand, o.model); if (fm) o.model = fm; } }
+    if (v.model) o.model = pickModel(o.brand, String(v.model), v.paket ? String(v.paket) : null) || String(v.model);
     if (v.paket) o.engine = String(v.paket);
     if (+v.yil > 1990) o.year = String(v.yil);
     if (v.km!=null && +v.km>=0) o.km = Math.round(+v.km);
@@ -2355,7 +2383,7 @@ async function claudeReadListing({files = [], text = ""}){
 function aiToParsed(v){
   const o = {};
   if (v.marka) o.brand = findBrand(v.marka) || String(v.marka);
-  if (v.seri){ o.model = String(v.seri); if (o.brand && DB[o.brand]){ const fm = findModel(o.brand, o.model); if (fm) o.model = fm; } }
+  if (v.seri) o.model = pickModel(o.brand, String(v.seri), v.paket ? String(v.paket) : null) || String(v.seri);
   if (v.paket) o.engine = String(v.paket);
   if (v.yil > 1950 && v.yil <= NOW_YEAR + 1) o.year = String(v.yil);
   if (v.km != null && v.km >= 0 && v.km < 2000000) o.km = v.km;
