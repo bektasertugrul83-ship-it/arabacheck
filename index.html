@@ -2687,7 +2687,13 @@ function kaskoValue(brand, model, c, R){
 // İlan piyasası / kasko değeri oranı: ucuz ve eski araçlar kasko değerinin üstünde, pahalılar altında el değiştirir.
 // Kasım 2026 ilanlarıyla kalibre: 2012 Fluence ≈ kaskonun 1,12'si, 2018 Egea ≈ 1,05, 2020 Passat ≈ 1,03,
 // 2020 E 200 d ≈ 0,91, 2020 Range Rover Sport ≈ 0,85, 2025 A8 ≈ 0,66. Değerini iyi koruyan markalarda düşüş yumuşar (TIER_BRAND).
-function kaskoMarket(kv, brand, age, micro){
+// Modele özgü ikinci el çarpanı: piyasası kasko eğrisinden belirgin ayrılan modeller (kullanıcı ilanlarıyla doğrulandı)
+// BMW i5: 2025 eDrive40 M Sport ilanları 4,5–5,5 milyon, kasko 6,88 milyon (≈ %73)
+const MODEL_MARKET = {"BMW|i5":0.79};
+function kaskoMarket(kv, brand, age, micro, model){
+  return kaskoMarketBase(kv, brand, age, micro) * (MODEL_MARKET[brand + "|" + model] ?? 1);
+}
+function kaskoMarketBase(kv, brand, age, micro){
   // mikro araçlar (L6e/L7e: Arora S1, Citroen Ami…): ilanlar kasko değerinin hemen altında
   if (micro) return 0.95;
   let r = 1.05;
@@ -2730,15 +2736,15 @@ function analyze(c){
   let base = baseOld;
   if (ks){
     if (!ks.specific && perf > 1){ ks.v *= perf; if (ks.vFrom) ks.vFrom *= perf; }
-    base = Math.max(ks.v * kaskoMarket(ks.v, brand, ks.from ? null : age, micro), floorV);
+    base = Math.max(ks.v * kaskoMarket(ks.v, brand, ks.from ? null : age, micro, model), floorV);
     // içinde bulunulan yıl ucuz araçlarda liste fiyatının altında tutulur, ama bir önceki model yılının piyasasından ucuz olamaz
     if (age === 0 && !ks.from && ks.v < 1e6){ const kp = kaskoValue(brand, model, {...c, year: c.year - 1}, a => residual(a, depr, cls, brand, model));
-      if (kp && !kp.from) base = Math.max(base, kp.v * kaskoMarket(kp.v, brand, 1, micro)); }
+      if (kp && !kp.from) base = Math.max(base, kp.v * kaskoMarket(kp.v, brand, 1, micro, model)); }
     // listenin kapsamadığı eski yıllarda (ör. 2012 öncesi): eski motorun yaş eğrisi, listenin ilk yılındaki
     // kasko/eski motor oranıyla ölçeklenir; bu oranın etkisi yıl farkıyla azalır (16 yılda tamamen eski motor)
     if (ks.from && c.year < ks.from){
       const fa = NOW_YEAR - ks.from, ff = (micro ? 0.5 : 1) * (FLOOR_VALUE[cls] || 175000) * (1 + 0.01 * Math.max(0, 31 - fa));
-      const fromKs = Math.max(ks.vFrom * kaskoMarket(ks.vFrom, brand, fa, micro), ff), fromOld = Math.max(newPrice * residual(fa, depr, cls, brand, model), ff);
+      const fromKs = Math.max(ks.vFrom * kaskoMarket(ks.vFrom, brand, fa, micro, model), ff), fromOld = Math.max(newPrice * residual(fa, depr, cls, brand, model), ff);
       const w = clamp(1 - (ks.from - c.year) / 16, 0, 1);
       base = Math.max(baseOld * Math.pow(fromKs / fromOld, w), floorV); ks.weight = w;
       if (w < 0.5){ ks.gearKnown = false; ks.specific = false; ks.byPkg = false; ks.weak = true; }
