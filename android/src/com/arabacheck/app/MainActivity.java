@@ -232,6 +232,13 @@ public class MainActivity extends Activity {
 
         // "Ekran görüntüsünden doldur": galeriden bir veya birden çok resim seçtir.
         web.setWebChromeClient(new WebChromeClient() {
+            // Sayfa hataları cihaz günlüğüne (adb logcat -s ArabaCheckJS) yazılır
+            @Override
+            public boolean onConsoleMessage(android.webkit.ConsoleMessage m) {
+                if (m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR || m.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.WARNING)
+                    android.util.Log.w("ArabaCheckJS", m.message() + " @" + m.sourceId() + ":" + m.lineNumber());
+                return true;
+            }
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
