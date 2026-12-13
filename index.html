@@ -173,6 +173,25 @@ footer{padding:30px 0 50px;color:var(--ink3);font-size:12.5px;text-align:center}
 .card + .card{margin-top:20px}
 .card h2{font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:4px}
 .card .sub{color:var(--ink3);font-size:13.5px;margin-bottom:20px}
+/* Rapor: kısa özet ve katlanır ayrıntılar */
+.sum-card{margin-top:20px}
+.sum-rows{display:grid;gap:4px;margin-top:10px}
+.sum-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.sum-row:first-child{border-top:0;padding-top:4px}
+.sum-row .si{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.sum-row .si.g{background:var(--good-bg);color:var(--good)}
+.sum-row .si.w{background:var(--warn-bg);color:var(--warn)}
+.sum-row .si.b{background:var(--bad-bg);color:var(--bad)}
+.sum-row .si.n{background:var(--paper);color:var(--ink2)}
+.sum-row div{min-width:0}
+.sum-row b{display:block;font-size:14.5px;color:var(--ink);line-height:1.35}
+.sum-row span{display:block;font-size:13px;color:var(--ink2);margin-top:2px;line-height:1.45}
+.rx{margin-top:14px;border-top:1px solid var(--line)}
+.rx summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 4px;cursor:pointer;font-size:14px;font-weight:700;color:var(--n700)}
+.rx summary::-webkit-details-marker{display:none}
+.rx summary i{font-style:normal;font-size:19px;transition:transform .2s}
+.rx[open] summary i{transform:rotate(45deg)}
+.rx .adj,.rx .comp-box,.rx .deal-note{margin-top:10px}
 
 .range{position:relative;margin:56px 4px 18px;height:12px;border-radius:99px;background:linear-gradient(90deg,#D7F3E6 0%,#E9EEF7 35%,#E9EEF7 65%,#FBE1E1 100%)}
 .range .band{position:absolute;top:0;bottom:0;background:var(--n900);opacity:.9;border-radius:99px}
@@ -959,20 +978,9 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
   <div class="wrap">
     <div class="kpis" id="r-kpis"></div>
 
-    <div class="card" style="margin-top:20px">
-      <h2>Puan dağılımı <span class="badge b-neu" id="r-grade"></span></h2>
-      <p class="sub">Genel puan beş alt başlığın ağırlıklı ortalamasıdır.</p>
-      <div class="subs" id="r-subs"></div>
-    </div>
-
-    <div class="card deal-card" id="r-deal" style="margin-top:20px">
-      <h2>Daha uygun ilan bul <span id="r-deal-badge"></span></h2>
-      <p class="sub" id="r-deal-sub"></p>
-      <div class="deal-top" id="r-deal-top"></div>
-      <div class="deal-spec" id="r-deal-spec"></div>
-      <div class="deal-links" id="r-deal-links"></div>
-      <p class="deal-note">Linkler aynı marka, model ve yıldaki, km'si ilandakinden fazla olmayan ve hedef fiyatın altındaki ilanları açar (arabam.com'da yakıt ve vites de filtrelenir; sahibinden'de sitede seçin). Paket ve hasar durumu sitelerde filtrelenemiyor, ilan detayında kontrol edin. Siteler otomatik okumaya izin vermediği için ilanları ArabaCheck içinde listeleyemiyoruz; filtreleri sitede kontrol edin. Beğendiğiniz ilanı buraya yapıştırıp analiz ettirin ve karşılaştırmaya ekleyin.</p>
-      <div id="r-alts"></div>
+    <div class="card sum-card" id="r-sum">
+      <h2>Kısaca</h2>
+      <div class="sum-rows" id="r-sum-rows"></div>
     </div>
 
     <div class="cols">
@@ -983,7 +991,10 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
           <div class="range" id="r-range"></div>
           <div class="range-l" id="r-range-l"></div>
           <div class="price-rows" id="r-price-rows"></div>
-          <div class="adj" id="r-adj"></div>
+          <details class="rx" id="r-adj-d"><summary><span>Fiyat nasıl hesaplandı?</span><i>+</i></summary>
+            <div class="adj" id="r-adj"></div>
+          </details>
+          <details class="rx" id="r-comp-d"><summary><span>Benzer ilanlarla doğrula</span><i>+</i></summary>
           <div class="comp-box">
             <div class="cb-h"><b>Gerçek ilanlarla doğrula</b><span id="cb-state"></span></div>
             <p>Aynı aracın benzer ilanlarının fiyatlarını yapıştırın; tahmin bu ilanlara göre ayarlanır. arabam.com / sahibinden arama sonuçlarını <kbd>Ctrl</kbd>+<kbd>A</kbd> → <kbd>Ctrl</kbd>+<kbd>C</kbd> ile olduğu gibi yapıştırabilir ya da her satıra bir ilan yazabilirsiniz (ör. <i>4.750.000 TL 62.000 km 2022</i>).</p>
@@ -991,11 +1002,44 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
             <div class="cb-foot"><button type="button" class="btn-sec" id="comp-go">İlanlarla hesapla</button><button type="button" class="cb-clear hidden" id="comp-clear">Gerçek ilanları kaldır</button><span id="comp-msg"></span></div>
             <div id="comp-list"></div>
           </div>
+          </details>
+        </div>
+        <div class="card deal-card" id="r-deal">
+          <h2>Pazarlık ve alternatifler <span id="r-deal-badge"></span></h2>
+          <p class="sub" id="r-deal-sub"></p>
+          <div class="deal-top" id="r-deal-top"></div>
+          <div class="deal-spec" id="r-deal-spec"></div>
+          <div class="deal-links" id="r-deal-links"></div>
+          <details class="rx"><summary><span>Bu linkler neyi açar?</span><i>+</i></summary><p class="deal-note">Linkler aynı marka, model ve yıldaki, km'si ilandakinden fazla olmayan ve hedef fiyatın altındaki ilanları açar (arabam.com'da yakıt ve vites de filtrelenir; sahibinden'de sitede seçin). Paket ve hasar durumu sitelerde filtrelenemiyor, ilan detayında kontrol edin. Siteler otomatik okumaya izin vermediği için ilanları ArabaCheck içinde listeleyemiyoruz; filtreleri sitede kontrol edin. Beğendiğiniz ilanı buraya yapıştırıp analiz ettirin ve karşılaştırmaya ekleyin.</p></details>
+          <div id="r-alts"></div>
         </div>
         <div class="card">
           <h2>Kronik sorunlar <span class="badge b-neu" id="r-issue-count"></span></h2>
           <p class="sub">Bu model, motor ve şanzıman için bilinen eğilimler. Ekspertizde özellikle kontrol ettirin.</p>
           <div id="r-issues"></div>
+        </div>
+        <div class="card">
+          <h2>Ekspertizde kontrol ettirin</h2>
+          <p class="sub">Bu araca özel kontrol listesi</p>
+          <ul class="list" id="r-checks"></ul>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <h2>Satın alma riski</h2>
+          <p class="sub">Risk ne kadar düşükse sürpriz masraf ihtimali o kadar azdır.</p>
+          <div class="risk-head" id="r-risk-head"></div>
+          <div id="r-factors"></div>
+        </div>
+        <div class="card">
+          <h2>Tavsiyeler</h2>
+          <p class="sub">Pazarlık ve karar için</p>
+          <ul class="list warn" id="r-tips"></ul>
+        </div>
+        <div class="card">
+          <h2>Puan dağılımı <span class="badge b-neu" id="r-grade"></span></h2>
+          <p class="sub">Genel puan bu beş başlığın ağırlıklı ortalamasıdır (100 en iyi).</p>
+          <div class="subs" id="r-subs"></div>
         </div>
         <div class="card">
           <h2>Yıllık sahip olma maliyeti <span class="badge b-neu" id="r-cost-badge"></span></h2>
@@ -1010,29 +1054,11 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
           <div class="cost-tot"><div><span>Yıllık toplam</span><br><b id="r-cost-tot"></b></div><div style="text-align:right"><span>Aylık</span><br><b id="r-cost-mo" style="font-size:18px"></b></div></div>
           <p class="deal-note">Akaryakıt varsayılanları Kasım 2026 ortası İstanbul pompa fiyatlarına yakındır (benzin ~71 ₺, motorin ~95 ₺). Kasko, trafik sigortası ve MTV araç değeri, yaşı ve sınıfına göre kaba tahmindir; teklif alarak doğrulayın.</p>
         </div>
-      </div>
-      <div>
         <div class="card">
           <h2>Marka ve model profili <span class="badge b-neu" id="r-prof-badge"></span></h2>
           <p class="sub">Fiyatı markanın ve modelin piyasadaki yeri de belirler</p>
           <div class="prof" id="r-profile"></div>
           <p class="prof-note">İtibar, güvenilirlik algısı ve satış hızı değer kaybı hızına; model talebi fiyata yüzde olarak; parça ve servis maliyeti tamir masrafı tahminine yansır.</p>
-        </div>
-        <div class="card">
-          <h2>Satın alma riski</h2>
-          <p class="sub">Risk ne kadar düşükse sürpriz masraf ihtimali o kadar azdır.</p>
-          <div class="risk-head" id="r-risk-head"></div>
-          <div id="r-factors"></div>
-        </div>
-        <div class="card">
-          <h2>Ekspertizde kontrol ettirin</h2>
-          <p class="sub">Bu araca özel kontrol listesi</p>
-          <ul class="list" id="r-checks"></ul>
-        </div>
-        <div class="card">
-          <h2>Tavsiyeler</h2>
-          <p class="sub">Pazarlık ve karar için</p>
-          <ul class="list warn" id="r-tips"></ul>
         </div>
       </div>
     </div>
@@ -3252,7 +3278,8 @@ function render(r){
   $("#r-range").innerHTML = `<div class="band" style="left:${pos(r.market.min)}%;width:${pos(r.market.max)-pos(r.market.min)}%"></div>
     <div class="mk" style="left:${pos(r.market.mid)}%"><span>Piyasa ${tlShort(r.market.mid)}</span></div>
     ${c.price ? `<div class="mk lst" style="left:${pos(c.price)}%;${Math.abs(pos(c.price)-pos(r.market.mid))<16?"top:24px;flex-direction:column-reverse":""}"><span>İlan ${tlShort(c.price)}</span></div>` : ""}`;
-  $("#r-range").style.marginBottom = (c.price && Math.abs(pos(c.price)-pos(r.market.mid))<16) ? "58px" : "18px";
+  $("#r-range").style.marginBottom = (c.price && Math.abs(pos(c.price)-pos(r.market.mid))<16) ? "86px" : "18px";
+  $("#r-comp-d").open = !!r.market.calibrated;
   $("#r-range-l").innerHTML = `<span>Ucuz</span><span>Piyasa aralığı</span><span>Pahalı</span>`;
   $("#r-price-rows").innerHTML = `
     <div class="pr"><div>Alt sınır</div><b>${tl(r.market.min)}</b></div>
@@ -3302,11 +3329,38 @@ function render(r){
   $("#r-checks").innerHTML = r.checks.map(x=>`<li>${esc(x)}</li>`).join("");
   $("#r-tips").innerHTML = r.tips.map(x=>`<li>${esc(x)}</li>`).join("");
   renderDeal(r);
+  renderSummary(r);
   costInputs(r); renderCost();
   show("result");
   updateCmpUI();
   updateSaveBtn();
 }
+/* ================= KISA ÖZET (raporun en üstü) ================= */
+// Uzun raporu okumadan karar verebilmek için: fiyat, risk, en kritik kontrol ve pazarlık hedefi
+function renderSummary(r){
+  const c = r.car, d = r.diff, rows = [];
+  const row = (cls, ic, t, s) => rows.push(`<div class="sum-row"><i class="si ${cls}">${ic}</i><div><b>${t}</b>${s ? `<span>${s}</span>` : ""}</div></div>`);
+  // 1) Fiyat
+  if (d === null) row("n", "₺", "İlan fiyatı girilmedi", `Tahmini piyasa değeri ${tl(r.market.mid)} (${tlShort(r.market.min)} – ${tlShort(r.market.max)}).`);
+  else if (r.priceFlag === "check") row("w", "!", `Fiyat tahminden çok farklı (%${Math.abs(Math.round(d*100))} ${d > 0 ? "yüksek" : "düşük"})`, "Önce fiyatın ve model/paket bilgisinin doğru girildiğini kontrol edin.");
+  else if (r.priceFlag) row("w", "!", "Fiyat piyasanın çok altında — dikkat", "Bu kadar düşük fiyat gizli hasar, borç/haciz veya dolandırıcılık işareti olabilir. Tramer ve ekspertiz olmadan kapora göndermeyin.");
+  else if (d < -0.03) row("g", "✓", `Fiyat uygun: piyasanın %${Math.round(-d*100)} altında`, `Piyasa değeri ${tl(r.market.mid)}; ilan ${tl(c.price - r.market.mid).replace("-", "")} daha ucuz.`);
+  else if (d <= 0.03) row("g", "✓", "Fiyat piyasa değerinde", `Tahmini piyasa değeri ${tl(r.market.mid)}.`);
+  else row(d <= 0.12 ? "w" : "b", "!", `Fiyat piyasanın %${Math.round(d*100)} üstünde`, `Tahmini piyasa değeri ${tl(r.market.mid)}; aradaki fark ${tl(c.price - r.market.mid)}.`);
+  // 2) Risk (en yüksek risk kalemiyle)
+  const topF = [...(r.factors || [])].sort((a, b) => b.v - a.v)[0];
+  const riskCls = r.risk < 30 ? "g" : r.risk < 55 ? "w" : "b";
+  row(riskCls, riskCls === "g" ? "✓" : "!", `Satın alma riski ${r.riskLabel.toLocaleLowerCase("tr")} (${r.risk}/100)`,
+    topF && topF.v >= 30 ? `En çok etkileyen: ${topF.k.toLocaleLowerCase("tr")}.` : "Sürpriz masraf ihtimali düşük.");
+  // 3) Ekspertizde en kritik kontrol
+  const top = [...(r.issues || [])].sort((a, b) => b.s - a.s || b.prob - a.prob)[0];
+  if (top && top.s >= 2) row(top.s === 3 ? "b" : "w", "!", `Ekspertizde mutlaka: ${esc(top.t)}`, `Bu modelde görülme olasılığı ~%${top.prob}, onarım maliyeti ${esc(String(top.c)).toLocaleLowerCase("tr")}.`);
+  else row("g", "✓", "Bilinen ciddi kronik sorun yok", "Yine de genel ekspertiz yaptırın.");
+  // 4) Pazarlık hedefi
+  if (c.price > 0 && dealCtx) row("n", "↓", `Pazarlık: ${tl(dealCtx.min)} ile başlayın, ${tl(dealCtx.mid)} hedefleyin`, d < -0.03 ? "İlan zaten ucuz olduğu için pazarlık payı küçük." : "Ekspertizde çıkan her kusuru fiyattan düşürmeyi isteyin.");
+  $("#r-sum-rows").innerHTML = rows.join("");
+}
+
 /* ================= DAHA UYGUN İLAN ================= */
 const slug = s => norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 function renderDeal(r){
