@@ -25,7 +25,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-top:1px so
 
 <h2>1. Kısaca</h2>
 <ul>
-<li>ArabaCheck'in kendi sunucusu yoktur; hesap açmanız gerekmez.</li>
+<li>Hesap açmanız gerekmez. ArabaCheck'in sunucusu yalnızca Google Play sürümündeki yapay zekâ okuma hakları için kullanılır ve sizi tanımlayan bilgi (ad, e-posta, telefon) tutmaz.</li>
 <li>Girdiğiniz araç bilgileri, analiz geçmişi ve ayarlarınız <b>yalnızca cihazınızda</b> saklanır.</li>
 <li>Uygulamada reklam, kullanıcı takibi veya analiz (istatistik) aracı yoktur.</li>
 <li>Yalnızca <b>siz açarsanız</b>, ilan ekran görüntüleri veya metinleri okunmak üzere Anthropic'e (Claude) gönderilir.</li>
@@ -40,12 +40,15 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-top:1px so
 <tr><td>Araç bilgileri (marka, model, km, fiyat, hasar vb.), ilan linkleri ve yapıştırılan ilan metinleri</td><td>Cihazınızda işlenir; son analiz, analiz geçmişi ve karşılaştırma listesi cihazınızın uygulama depolamasında saklanır.</td></tr>
 <tr><td>Seçtiğiniz veya paylaştığınız ekran görüntüleri</td><td>Yazı tanıma cihazınızda yapılır; görüntüler kaydedilmez. Yapay zekâ okuması açıksa Anthropic'e gönderilir (bkz. 4).</td></tr>
 <tr><td>Anthropic API anahtarınız (girerseniz)</td><td>Yalnızca cihazınızda saklanır; yalnızca Anthropic'e yapılan isteklerde kullanılır.</td></tr>
+<tr><td>Google Play sürümünde: rastgele oluşturulan anonim hesap kimliği, kalan okuma hakkı, Google Play satın alma jetonları ve okuma kayıtları (zaman, başarı, işlenen veri miktarı)</td><td>ArabaCheck sunucusunda (Cloudflare) saklanır; okuma haklarını yönetmek ve kötüye kullanımı önlemek için kullanılır. Yeni hesap açılırken IP adresiniz günlük kayıt sınırı için bir gün süreyle tutulur.</td></tr>
 </table>
 <p>Ekran görüntülerinde ilan sahibine ait bilgiler (ör. telefon numarası, plaka) bulunabilir. Bu bilgileri göndermek istemiyorsanız ekran görüntüsünü paylaşmadan önce kırpın veya karalayın.</p>
 
 <h2>4. Üçüncü taraflar</h2>
 <ul>
-<li><b>Anthropic (Claude) — isteğe bağlı:</b> "Yapay zekâ ile okuma"yı açıp kendi API anahtarınızı girerseniz, ilan ekran görüntüleri veya metinleri okunmak üzere Anthropic PBC'nin (ABD) sunucularına sizin hesabınız üzerinden gönderilir. Bu işlem Anthropic'in kendi koşullarına ve gizlilik politikasına tabidir. Özelliği istediğiniz an kapatabilir, anahtarınızı silebilirsiniz.</li>
+<li><b>Anthropic (Claude) — isteğe bağlı:</b> "Yapay zekâ ile okuma"yı açıp kendi API anahtarınızı girerseniz, ilan ekran görüntüleri veya metinleri okunmak üzere Anthropic PBC'nin (ABD) sunucularına sizin hesabınız üzerinden gönderilir. Google Play sürümünde aynı veriler ArabaCheck sunucusu üzerinden, ArabaCheck'in Anthropic hesabıyla gönderilir. Bu işlem Anthropic'in kendi koşullarına ve gizlilik politikasına tabidir. Özelliği istediğiniz an kapatabilir, anahtarınızı silebilirsiniz.</li>
+<li><b>ArabaCheck sunucusu (Cloudflare) — Google Play sürümünde, isteğe bağlı:</b> Yapay zekâ ile okumayı açarsanız ekran görüntüleri ve ilan metinleri ArabaCheck sunucusu üzerinden Anthropic'e iletilir. Görüntüler ve metinler sunucuda kaydedilmez; yalnızca okuma sonucu size döndürülür. Sunucu Cloudflare Inc. altyapısında çalışır.</li>
+<li><b>Google Play:</b> Abonelik ve kredi paketi ödemeleri Google tarafından alınır; ödeme bilgileriniz ArabaCheck'e iletilmez. ArabaCheck yalnızca satın almanın geçerli olduğunu Google'dan doğrular.</li>
 <li><b>Google Fonts:</b> Uygulamanın yazı tipleri Google sunucularından yüklenir; bu sırada cihazınızın IP adresi Google'a iletilebilir.</li>
 <li><b>İlan siteleri:</b> "Daha uygun ilan bul" linklerine dokunduğunuzda ilgili site (ör. sahibinden.com, arabam.com, Google) kendi uygulamasında veya tarayıcınızda açılır; o sitenin gizlilik politikası geçerlidir.</li>
 </ul>

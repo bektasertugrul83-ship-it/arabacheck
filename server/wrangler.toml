@@ -1,0 +1,22 @@
+# ArabaCheck sunucusu: yapay zekâ okuma hakları, Google Play satın alma doğrulama, Claude isteği.
+# Kurulum adımları: server/README.md
+name = "arabacheck"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "arabacheck"
+database_id = "BURAYA_D1_KIMLIGI"   # `npx wrangler d1 create arabacheck` çıktısındaki database_id
+
+[vars]
+PACKAGE_NAME = "com.arabacheck.android"
+# Play Console'daki ürün kimlikleri
+SUB_PRODUCT = "arabacheck_pro"           # aylık abonelik
+CREDIT_PRODUCTS = '{"kredi_20":20}'      # tek seferlik paketler: ürün kimliği → okuma hakkı
+SUB_MONTHLY_READS = "100"                # abonelikte dönem başına okuma
+TRIAL_READS = "3"                        # yeni kullanıcıya ücretsiz deneme
+TEST_PURCHASES = "0"                     # "1": "test:" ile başlayan sahte satın almaları kabul et (yalnızca deneme için)
+
+# Gizli değerler (wrangler secret put ...): ANTHROPIC_API_KEY, GOOGLE_SERVICE_ACCOUNT

@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.arabacheck.app"
-    android:versionCode="59"
-    android:versionName="3.2.2">
-    <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Paket adı, sürüm ve SDK düzeyleri build.gradle içindedir -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- ArabaCheck baloncuğu: ilan uygulamasının üzerinde durur, dokununca ekranı yakalar -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />

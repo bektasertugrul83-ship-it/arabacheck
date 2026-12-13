@@ -23,3 +23,8 @@ desktop/app/kvkk.html
 android/assets/aktariliyor.html
 android/assets/kasko.js
 desktop/app/kasko.js
+android/.gradle/
+*.aab
+server/node_modules/
+server/.wrangler/
+server/.dev.vars

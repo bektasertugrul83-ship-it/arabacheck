@@ -1,0 +1,51 @@
+// ArabaCheck Android derlemesi. Doğrudan değil, build.sh üzerinden çalıştırın (web dosyalarını assets/ içine kopyalar).
+plugins { id 'com.android.application' version '8.11.1' }
+
+def edition = (findProperty('edition') ?: 'personal').toString()
+def ksFile = file((findProperty('keystore') ?: 'arabacheck.keystore').toString())
+
+android {
+    namespace 'com.arabacheck.app'
+    compileSdk 35
+    defaultConfig {
+        // Yayın sürümü ayrı paket adıyla kurulur (Google Play'deki uygulama)
+        applicationId edition == 'release' ? 'com.arabacheck.android' : 'com.arabacheck.app'
+        minSdk 24
+        targetSdk 35
+        versionCode 60
+        versionName '3.3'
+    }
+    sourceSets.main {
+        manifest.srcFile 'AndroidManifest.xml'
+        java.srcDirs = ['src']
+        res.srcDirs = ['res']
+        assets.srcDirs = ['assets']
+    }
+    signingConfigs {
+        upload {
+            storeFile ksFile
+            storePassword 'arabacheck'
+            keyAlias 'arabacheck'
+            keyPassword 'arabacheck'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.upload
+        }
+    }
+    androidResources { noCompress += ['gz', 'wasm'] }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { abortOnError false; checkReleaseBuilds false }
+}
+
+dependencies {
+    // Google Play ödeme sistemi (abonelik ve kredi paketi)
+    implementation 'com.android.billingclient:billing:9.2.1'
+    // eski kotlin-stdlib-jdk7/jdk8 parçaları yeni kotlin-stdlib ile çakışır
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:1.8.22')
+}

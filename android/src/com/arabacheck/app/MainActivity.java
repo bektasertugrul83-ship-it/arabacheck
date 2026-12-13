@@ -51,8 +51,23 @@ public class MainActivity extends Activity {
         return "application/octet-stream";
     }
 
+    /** Google Play ödeme (ilk kullanımda bağlanır). */
+    private Billing billing;
+    private Billing billing() { if (billing == null) billing = new Billing(this, web); return billing; }
+
     /** Sayfadaki "Özeti kopyala" düğmesi için panoya yazma köprüsü. */
     public class Bridge {
+        @JavascriptInterface
+        public boolean billingAvailable() { return true; }
+        @JavascriptInterface
+        public void billingProducts(String subId, String creditIds) { runOnUiThread(() -> billing().products(subId, creditIds)); }
+        @JavascriptInterface
+        public void billingBuy(String productId, String accountId) { runOnUiThread(() -> billing().buy(productId, accountId)); }
+        @JavascriptInterface
+        public void billingRestore() { runOnUiThread(() -> billing().restore()); }
+        @JavascriptInterface
+        public void billingFinish(String token, boolean consumable) { runOnUiThread(() -> billing().finish(token, consumable)); }
+
         @JavascriptInterface
         public void copy(String text) {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
@@ -449,6 +464,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (isFinishing() && BubbleService.ready) stopService(new Intent(this, BubbleService.class));
+        if (billing != null) billing.close();
         super.onDestroy();
     }
 

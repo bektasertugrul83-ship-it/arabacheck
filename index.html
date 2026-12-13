@@ -423,6 +423,13 @@ html.app .ai-row{order:1}
 .ai-dlg input[type=password]{height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-size:15px;outline:0;width:100%}
 .ai-dlg input[type=password]:focus{border-color:var(--n700)}
 .ai-btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.key-box,.pro-box{display:grid;gap:12px}
+.pro-bal{font-weight:700;color:var(--ink)!important}
+.pro-products{display:grid;gap:8px}
+.pro-buy{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--w);color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+.pro-buy b{font-size:15px;white-space:nowrap}
+.pro-buy.sub{border-color:var(--n700)}
+.pro-buy:disabled{opacity:.55;cursor:default}
 .ai-btns .btn-sec{height:44px;padding:0 14px;font-size:13.5px}
 .ai-btns .btn-main{height:44px;padding:0 20px;font-size:14px;width:auto}
 .ai-msg{font-weight:600;min-height:20px}
@@ -1131,10 +1138,18 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
     <h3 class="sora">Yapay zekâ ile ilan okuma</h3>
     <p>Ekran görüntülerini Claude okur: marka, model, fiyat, km, boya/değişen şeması, Tramer ve satıcının notları. Yazı tanımadan çok daha isabetlidir.</p>
     <label class="check ai-consent"><input type="checkbox" id="ai-on"><span class="box"></span><span>İlan ekran görüntülerinin ve metinlerinin okunmak üzere yurt dışındaki (ABD) Anthropic sunucularına gönderilmesini kabul ediyorum</span></label>
+    <div id="pro-box" class="pro-box hidden">
+      <p class="pro-bal" id="pro-bal">Kalan okuma hakkı yükleniyor…</p>
+      <div class="pro-products" id="pro-products"></div>
+      <small>Ödemeler Google Play hesabınız üzerinden alınır. Abonelik her ay kendiliğinden yenilenir; Google Play → Ödemeler ve abonelikler bölümünden istediğiniz an iptal edebilirsiniz. Kullanılmayan aylık haklar sonraki aya devretmez; kredi paketi hakları süresizdir. Ayrıntılar: <a href="gizlilik.html" data-doc="Gizlilik Politikası">Gizlilik Politikası</a> · <a href="kvkk.html" data-doc="KVKK Aydınlatma Metni">KVKK</a>. ArabaCheck, Anthropic ile bağlantılı değildir.</small>
+    </div>
+    <div id="key-box" class="key-box">
     <label for="ai-key" class="ai-lab">Anthropic API anahtarı</label>
     <input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
     <small>Anahtarı console.anthropic.com → API Keys bölümünden alın. Anahtar yalnızca bu cihazda saklanır; ekran görüntüleri okunmak üzere Anthropic'e gönderilir. Okuma başına maliyet yaklaşık birkaç sent; sonucu her okumadan sonra gösteriyoruz. Ayrıntılar: <a href="gizlilik.html" data-doc="Gizlilik Politikası">Gizlilik Politikası</a> · <a href="kvkk.html" data-doc="KVKK Aydınlatma Metni">KVKK</a>. ArabaCheck, Anthropic ile bağlantılı değildir.</small>
+    </div>
     <div class="ai-btns">
+      <button type="button" class="btn-sec hidden" id="pro-restore">Satın alımları geri yükle</button>
       <button type="button" class="btn-sec" id="ai-del">Anahtarı sil</button>
       <button type="button" class="btn-sec" id="ai-test">Bağlantıyı dene</button>
       <button type="button" class="btn-main" id="ai-save">Kaydet</button>
@@ -2305,7 +2320,15 @@ const lsGet = k => { try { return localStorage.getItem(k); } catch { return null
 const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} };
 const aiKey = () => lsGet(AI_KEY) || "";
 const aiOnPref = () => lsGet(AI_ON) !== "0";
-const aiReady = () => !!aiKey() && aiOnPref();
+// Ücretli sürüm (Google Play): okuma ArabaCheck sunucusu üzerinden, hak (deneme / abonelik / kredi) ile yapılır.
+// Sunucu adresi derlemede verilir (AC_SERVER); yoksa ya da ödeme köprüsü yoksa kullanıcının kendi anahtarı kullanılır.
+const AC_SERVER = String(window.AC_SERVER || "").replace(/\/+$/, "");
+const PRO = RELEASE && !!AC_SERVER && !!(window.ArabaCheckApp && ArabaCheckApp.billingAvailable);
+const PRO_SUB = "arabacheck_pro", PRO_CREDITS = {"kredi_20": 20};   // Play Console ürün kimlikleri (sunucudaki ayarla aynı)
+const PRO_ACCT = "arabacheck:acct";
+let proBal = null, proProducts = null;
+const proConsent = () => lsGet(AI_ON) === "1";
+const aiReady = () => PRO ? proConsent() && (!proBal || proBal.total > 0) : !!aiKey() && aiOnPref();
 const AI_MODEL = "claude-opus-5-5";
 const AI_PRICE = {in: 4 / 1e6, out: 20 / 1e6}; // Claude Opus 5.5, $ / token
 let sdkLoading = null;
@@ -2355,6 +2378,14 @@ async function fileToImageBlock(file){
   return {type: "image", source: {type: "base64", media_type: "image/jpeg", data}};
 }
 function aiErrorText(e){
+  if (PRO && e && e.code){
+    const t = {no_reads: "Yapay zekâ okuma hakkınız bitti; \"Yapay zekâ ayarı\"ndan abone olabilir veya kredi alabilirsiniz.",
+      daily_limit: "Bugünkü okuma sınırına ulaşıldı; yarın yeniden deneyin.", refusal: "Claude bu isteği yanıtlamadı (hakkınız düşmedi).",
+      ai_failed: "Yapay zekâ okuması başarısız oldu (hakkınız düşmedi).", network: "Sunucuya bağlanılamadı; internet bağlantınızı kontrol edin.",
+      too_many_images: "En fazla 6 ekran görüntüsü okunabilir.", unauthorized: "Oturum yenilendi; lütfen yeniden deneyin."}[e.code];
+    if (t) return t;
+    return "Yapay zekâ okuması başarısız oldu.";
+  }
   const A = window.Anthropic;
   if (A && e instanceof A.AuthenticationError) return "API anahtarı geçersiz. Yapay zekâ ayarından kontrol edin.";
   if (A && e instanceof A.PermissionDeniedError) return "Bu anahtarın Claude'a erişim izni yok.";
@@ -2365,6 +2396,12 @@ function aiErrorText(e){
   return "Yapay zekâ okuması başarısız oldu.";
 }
 async function claudeReadListing({files = [], text = ""}){
+  if (PRO){
+    const images = [];
+    for (const f of files){ const b = await fileToImageBlock(f); images.push({media_type: b.source.media_type, data: b.source.data}); }
+    const j = await proApi("/v1/read", {images, text: text.slice(0, 20000)});
+    return {v: j.v, cost: null};
+  }
   const client = await aiClient();
   const content = [];
   for (const f of files) content.push(await fileToImageBlock(f));
@@ -2419,7 +2456,8 @@ async function aiFill({files, text}){
   const names = {brand:"marka", model:"model", year:"yıl", km:"kilometre"};
   const notes = (v.onemliNotlar || []).slice(0, 4);
   msg.className = need.length ? "" : "ok";
-  msg.innerHTML = `✓ Claude okudu (${usdText(cost)}): ${done.length} alan — ${esc(done.join(", "))}` + (need.length ? ` — eksik: ${need.map(k=>names[k]).join(", ")}` : "") +
+  const costTxt = cost == null ? (proBal ? `kalan hak: ${proBal.total}` : "") : usdText(cost);
+  msg.innerHTML = `✓ Claude okudu${costTxt ? ` (${costTxt})` : ""}: ${done.length} alan — ${esc(done.join(", "))}` + (need.length ? ` — eksik: ${need.map(k=>names[k]).join(", ")}` : "") +
     (notes.length ? `<br><b>Satıcı notları:</b> ${notes.map(esc).join(" · ")}` : "");
   afterFill();
   return done.length;
@@ -2427,13 +2465,22 @@ async function aiFill({files, text}){
 function aiRenderState(){
   const st = $("#ai-state"); if (!st) return;
   if (window.__acSample){ st.innerHTML = `<span class="on">● Yapay zekâ açık</span> (claude.ai)`; $("#ai-open").classList.add("hidden"); return; }
+  if (PRO){
+    const n = proBal ? proBal.total : null;
+    st.innerHTML = !proConsent() ? (n ? `Daha isabetli okuma için yapay zekâyı açın (${n} ücretsiz deneme)` : "Daha isabetli okuma için yapay zekâyı açın")
+      : n === 0 ? "Yapay zekâ hakkınız bitti — yazı tanıma kullanılıyor"
+      : `<span class="on">● Yapay zekâ ile okuma açık</span>${n != null ? ` · kalan ${n}` : ""}`;
+    return;
+  }
   st.innerHTML = aiReady() ? `<span class="on">● Yapay zekâ ile okuma açık</span>` : aiKey() ? "Yapay zekâ kapalı — yazı tanıma kullanılıyor" : "Daha isabetli okuma için yapay zekâyı açın";
 }
 $("#ai-open").addEventListener("click", () => {
-  $("#ai-key").value = aiKey(); $("#ai-on").checked = aiOnPref(); $("#ai-msg").textContent = ""; $("#ai-msg").className = "ai-msg";
+  $("#ai-key").value = aiKey(); $("#ai-on").checked = PRO ? proConsent() : aiOnPref(); $("#ai-msg").textContent = ""; $("#ai-msg").className = "ai-msg";
+  if (PRO){ proRender(); proRefresh(); if (!proProducts) ArabaCheckApp.billingProducts(PRO_SUB, Object.keys(PRO_CREDITS).join(",")); }
   $("#ai-dlg").showModal();
 });
 $("#ai-save").addEventListener("click", () => {
+  if (PRO){ lsSet(AI_ON, $("#ai-on").checked ? "1" : "0"); aiRenderState(); $("#ai-dlg").close(); toast($("#ai-on").checked ? "Yapay zekâ ile okuma açıldı" : "Yapay zekâ ile okuma kapatıldı"); return; }
   const k = $("#ai-key").value.trim();
   if (k && !/^sk-ant-/.test(k)){ $("#ai-msg").className = "ai-msg err"; $("#ai-msg").textContent = "Anahtar \"sk-ant-\" ile başlamalı."; return; }
   lsSet(AI_KEY, k || null); lsSet(AI_ON, $("#ai-on").checked ? "1" : "0");
@@ -2453,6 +2500,82 @@ $("#ai-test").addEventListener("click", async () => {
   finally { lsSet(AI_KEY, prev || null); }
 });
 setTimeout(aiRenderState, 0);
+
+/* ---------- Ücretli sürüm: hesap, kalan hak, Google Play satın alma ---------- */
+function proGetAcct(){ try { const a = JSON.parse(lsGet(PRO_ACCT) || "null"); return a && a.token ? a : null; } catch { return null; } }
+async function proAccount(){
+  const a = proGetAcct(); if (a) return a;
+  let r; try { r = await fetch(AC_SERVER + "/v1/register", {method: "POST"}); } catch { const e = new Error("network"); e.code = "network"; throw e; }
+  if (!r.ok){ const e = new Error("register"); e.code = "server"; throw e; }
+  const j = await r.json(); lsSet(PRO_ACCT, JSON.stringify({id: j.id, token: j.token})); proBal = j.balance; proRender();
+  return {id: j.id, token: j.token};
+}
+async function proApi(path, body){
+  const a = await proAccount();
+  let r;
+  try {
+    r = await fetch(AC_SERVER + path, {method: body ? "POST" : "GET",
+      headers: Object.assign({authorization: "Bearer " + a.token}, body ? {"content-type": "application/json"} : {}), body: body ? JSON.stringify(body) : undefined});
+  } catch { const e = new Error("network"); e.code = "network"; throw e; }
+  const j = await r.json().catch(() => ({}));
+  if (j.balance){ proBal = j.balance; proRender(); }
+  if (r.status === 401) lsSet(PRO_ACCT, null);   // hesap bulunamadı: bir sonraki istekte yenisi açılır
+  if (!r.ok){ const e = new Error(j.error || "http " + r.status); e.code = j.error || "server"; e.status = r.status; throw e; }
+  return j;
+}
+async function proRefresh(){ try { await proApi("/v1/balance"); } catch {} }
+function proMsg(t, cls){ const m = $("#ai-msg"); if (m){ m.className = "ai-msg" + (cls ? " " + cls : ""); m.textContent = t || ""; } }
+function proRender(){
+  aiRenderState();
+  if (!PRO) return;
+  const b = proBal, bal = $("#pro-bal");
+  if (bal) bal.textContent = !b ? "Kalan okuma hakkı yükleniyor…"
+    : (b.sub.active ? `Abonelik etkin: bu ay ${b.sub.left}/${b.sub.monthly} okuma kaldı` + (b.credits ? ` + ${b.credits} kredi` : "")
+       : `Kalan okuma hakkı: ${b.credits}`);
+  const box = $("#pro-products"); if (!box) return;
+  if (!proProducts){ box.innerHTML = `<small>Satın alma seçenekleri yükleniyor…</small>`; return; }
+  if (!proProducts.length){ box.innerHTML = `<small>Satın alma seçenekleri şu an yüklenemedi. Google Play'e bağlı olduğunuzdan emin olup pencereyi yeniden açın.</small>`; return; }
+  const monthly = b ? b.sub.monthly : 100;
+  const order = [...proProducts].sort((x, y) => (y.sub ? 1 : 0) - (x.sub ? 1 : 0));
+  box.innerHTML = order.map(p => p.sub
+    ? `<button type="button" class="pro-buy sub" data-buy="${esc(p.id)}" ${b && b.sub.active ? "disabled" : ""}><span>Aylık abonelik<br><small>Her ay ${monthly} okuma</small></span><b>${esc(p.price || "")}${b && b.sub.active ? " ✓" : " / ay"}</b></button>`
+    : `<button type="button" class="pro-buy" data-buy="${esc(p.id)}"><span>${PRO_CREDITS[p.id] || ""} okuma kredisi<br><small>Tek seferlik, süresiz</small></span><b>${esc(p.price || "")}</b></button>`).join("");
+}
+if (PRO){
+  $("#pro-box").classList.remove("hidden"); $("#key-box").classList.add("hidden");
+  $("#ai-del").classList.add("hidden"); $("#ai-test").classList.add("hidden"); $("#pro-restore").classList.remove("hidden");
+  $("#pro-products").addEventListener("click", async e => {
+    const btn = e.target.closest("[data-buy]"); if (!btn) return;
+    proMsg("Google Play açılıyor…");
+    try { const a = await proAccount(); ArabaCheckApp.billingBuy(btn.dataset.buy, a.id); }
+    catch(err){ proMsg(aiErrorText(err), "err"); }
+  });
+  $("#pro-restore").addEventListener("click", () => { proMsg("Satın alımlar kontrol ediliyor…"); proRestoring = true; ArabaCheckApp.billingRestore(); setTimeout(() => { if (proRestoring){ proRestoring = false; proMsg("Geri yüklenecek etkin bir satın alma bulunamadı."); } }, 6000); });
+  // Uygulama açılışında: kalan hak ve yarıda kalmış / yenilenmiş satın almalar
+  setTimeout(async () => { if (proGetAcct()) await proRefresh(); ArabaCheckApp.billingRestore(); }, 1500);
+}
+let proRestoring = false;
+window.acBilling = async function(ev, json){
+  let d = null; try { d = JSON.parse(json); } catch {}
+  if (ev === "products"){ proProducts = Array.isArray(d) ? d : []; proRender(); return; }
+  if (ev === "cancel"){ proMsg(""); return; }
+  if (ev === "pending"){ proMsg("Ödeme beklemede; tamamlandığında hak kendiliğinden eklenecek."); return; }
+  if (ev === "error"){ proMsg(`Google Play işlemi tamamlanamadı (${d && d.code}).`, "err"); return; }
+  if (ev !== "purchase" || !d) return;
+  // Açılıştaki kontrol: zaten bağlı ve onaylı abonelik için sunucuya yeniden sorma
+  if (d.restore && d.acknowledged && proBal && proBal.sub.active && !proRestoring) return;
+  proRestoring = false;
+  try {
+    await proApi("/v1/purchase", {productId: d.productId, purchaseToken: d.token});
+    if (!d.sub || !d.acknowledged) ArabaCheckApp.billingFinish(d.token, !d.sub);   // kredi tüketilir (yeniden alınabilsin), abonelik onaylanır
+    proRender();
+    // Yurt dışına aktarım onayı ayrıca verilmelidir (KVKK md. 9); satın alma tek başına onay sayılmaz
+    proMsg((d.sub ? "✓ Abonelik etkin." : `✓ ${PRO_CREDITS[d.productId] || ""} okuma hakkı eklendi.`) + (proConsent() ? "" : " Kullanmak için onay kutusunu işaretleyip Kaydet'e basın."), "ok");
+    if (!d.restore || !d.acknowledged) toast(d.sub ? "Abonelik etkinleştirildi" : "Okuma hakkı eklendi");
+  } catch(err){
+    proMsg(err.code === "network" ? aiErrorText(err) : "Satın alma doğrulanamadı; \"Satın alımları geri yükle\" ile yeniden deneyin.", "err");
+  }
+};
 
 /* ================= GERÇEK İLANLARLA KALİBRASYON ================= */
 // Yapıştırılan metinden ilanları çıkar: her fiyatın etrafındaki satırlardan km ve yıl

@@ -6,12 +6,13 @@ Türkiye ikinci el araç piyasası için ekspertiz ön raporu: fiyat analizi, kr
 |---|---|
 | `index.html` | Uygulamanın tamamı (tek dosyalık web sayfası) |
 | `kasko.js` | TSB kasko değer listesi (`tools/kasko_build.py` ile üretilir) |
-| `android/` | Android uygulaması (WebView). `./build.sh` → `ArabaCheck.apk` |
+| `android/` | Android uygulaması (WebView, Gradle). `EDITION=release ./build.sh` → `ArabaCheck-Yayin.apk` + Google Play için `.aab` |
+| `server/` | Ücretli yapay zekâ okuma sunucusu (Cloudflare Worker) — kurulum: `server/README.md` |
 | `desktop/` | Windows / Mac / Linux uygulaması (Electron). `npm install` → `npm run dist:win` |
 
 Web sayfasını değiştirdikten sonra Android ve masaüstü derlemeleri `index.html` dosyasını otomatik olarak kopyalar.
 
-**Android derleme gereksinimleri:** JDK 17+, Android SDK (`platforms;android-35`, `build-tools;35.0.0`), `ANDROID_HOME` ortam değişkeni.
+**Android derleme gereksinimleri:** JDK 17+, Gradle 8.13+, Android SDK (`platforms;android-35`, `build-tools;35.0.0`), `ANDROID_HOME` ortam değişkeni. Sürüm numarası `android/build.gradle` içindedir.
 
 **İmza anahtarı:** `android/arabacheck.keystore` depoya eklenmez. Aynı anahtarla imzalanmayan yeni bir APK, telefondaki eski sürümün üzerine kurulamaz; anahtarı ayrıca yedekleyin.
 
@@ -19,6 +20,7 @@ Web sayfasını değiştirdikten sonra Android ve masaüstü derlemeleri `index.
 
 Ekran görüntüleri Claude (Anthropic) ile okunabilir: marka, model, fiyat, km, boya/değişen şeması, Tramer, donanım ve satıcı notları.
 
+- **Google Play sürümü:** okuma ArabaCheck sunucusu üzerinden yapılır; kullanıcı deneme hakkı, aylık abonelik veya kredi paketiyle okur (bkz. `server/README.md`).
 - Uygulamada **"Yapay zekâ ayarı"** → kendi Anthropic API anahtarınızı girin (console.anthropic.com → API Keys). Anahtar yalnızca cihazda saklanır.
 - Model: `claude-opus-5-5`, düşük düşünme seviyesi, JSON şemalı yapılandırılmış çıktı; güvenlik filtresi reddederse sunucu tarafında yedek model (`fallbacks: "default"`).
 - Görüntüler uzun kenarı 1568 px JPEG'e küçültülüp gönderilir; okuma başına maliyet uygulamada gösterilir (yaklaşık birkaç sent).
