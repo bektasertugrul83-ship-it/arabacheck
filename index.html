@@ -1681,7 +1681,7 @@ function pickModel(brand, seri, detail){
   const sx = seri && detail ? exact(seri + " " + t[0]) : null; if (sx) return sx;
   const e = exact(seri); if (e) return e;
   // mobil uygulamada seri ve model birleşik gelebilir: "i Serisi i5", "M Serisi M4" → sondaki kelime
-  const st = String(seri || "").trim().split(/\s+/); if (st.length > 1){ const sl = exact(st[st.length - 1]); if (sl) return sl; }
+  const st = String(seri || "").trim().split(/\s+/); if (st.length > 1){ const last = st[st.length - 1], sl = exact(last) || ocrModelIn(brand, last); if (sl) return sl; }   // yazı tanıma: "iS" → i5
   // BMW M modelleri: "M Serisi" + "M4 Competition" → 4 Serisi (performans sürümü motor adından ayrıca algılanır)
   if (brand === "BMW" && detail){ const bm = norm(detail).match(/^m\s?([1-8])\b/); if (bm && exact(bm[1] + " Serisi")) return bm[1] + " Serisi"; }
   const d = detail ? (exact(t.slice(0, 2).join(" ")) || exact(t[0])) : null; if (d) return d;

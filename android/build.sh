@@ -21,6 +21,9 @@ else
   OUT=../ArabaCheck
 fi
 rm -rf assets/ocr && cp -r ../ocr assets/ocr
+# Gradle ".gz" uzantılı varlıkları açıp uzantıyı siler (tur.traineddata.gz → tur.traineddata) ve yazı tanıma dil dosyasını bulamaz.
+# Bu yüzden ".gz.bin" adıyla paketlenir; MainActivity ".gz" isteğine bu dosyayı verir.
+for f in assets/ocr/*.gz; do [ -e "$f" ] && mv "$f" "$f.bin"; done
 rm -rf assets/vendor && cp -r ../vendor assets/vendor
 
 KS="${KEYSTORE:-arabacheck.keystore}"

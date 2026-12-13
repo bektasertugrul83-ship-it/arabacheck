@@ -206,7 +206,14 @@ public class MainActivity extends Activity {
                     }
                 }
                 try {
-                    WebResourceResponse r = new WebResourceResponse(mime(path), null, getAssets().open(path.substring(1)));
+                    java.io.InputStream in;
+                    try { in = getAssets().open(path.substring(1)); }
+                    catch (java.io.IOException nf) {
+                        // ".gz" varlıklar pakette ".gz.bin" adıyla durur (bkz. build.sh)
+                        if (!path.endsWith(".gz")) throw nf;
+                        in = getAssets().open(path.substring(1) + ".bin");
+                    }
+                    WebResourceResponse r = new WebResourceResponse(mime(path), null, in);
                     java.util.Map<String, String> h = new java.util.HashMap<>();
                     h.put("Access-Control-Allow-Origin", "*");
                     r.setResponseHeaders(h);
