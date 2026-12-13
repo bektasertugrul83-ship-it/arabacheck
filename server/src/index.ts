@@ -5,13 +5,14 @@
 //   POST /v1/read      → ilan ekran görüntülerini Claude ile oku (1 hak düşer; hata olursa iade edilir)
 import Anthropic from "@anthropic-ai/sdk";
 import { AI_INSTR, AI_SCHEMA } from "./prompt";
-import { checkProduct, checkSubscription } from "./play";
+import { checkProduct, checkSubscription, setApiBase } from "./play";
 
 export interface Env {
   DB: D1Database;
   ANTHROPIC_API_KEY: string;
   ANTHROPIC_BASE_URL?: string;       // yalnızca yerel deneme için (sahte Claude sunucusu)
   GOOGLE_SERVICE_ACCOUNT?: string;
+  GOOGLE_API_BASE?: string;          // yalnızca yerel deneme için (sahte Google sunucusu)
   PACKAGE_NAME: string;
   SUB_PRODUCT: string;
   CREDIT_PRODUCTS: string;
@@ -203,6 +204,7 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
     const path = new URL(req.url).pathname;
+    setApiBase(env.GOOGLE_API_BASE);
     try {
       if (path === "/v1/register" && req.method === "POST") return await register(req, env);
       if (path === "/v1/balance" || path === "/v1/purchase" || path === "/v1/read") {

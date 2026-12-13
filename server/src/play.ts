@@ -8,6 +8,9 @@ export interface SubCheck { ok: boolean; expiry: number; productId?: string; acc
 interface ServiceAccount { client_email: string; private_key: string; token_uri?: string }
 
 let cached: { token: string; exp: number } | null = null;
+// Yalnızca yerel deneme için değiştirilebilir (GOOGLE_API_BASE)
+let apiBase = "https://androidpublisher.googleapis.com";
+export function setApiBase(b?: string) { if (b) apiBase = b.replace(/\/+$/, ""); }
 
 const b64url = (data: ArrayBuffer | Uint8Array | string): string => {
   const bytes = typeof data === "string" ? new TextEncoder().encode(data) : new Uint8Array(data);
@@ -42,7 +45,7 @@ async function accessToken(saJson: string): Promise<string> {
 
 async function api(saJson: string, path: string): Promise<{ status: number; body: any }> {
   const t = await accessToken(saJson);
-  const res = await fetch(`https://androidpublisher.googleapis.com/androidpublisher/v3/${path}`, { headers: { authorization: `Bearer ${t}` } });
+  const res = await fetch(`${apiBase}/androidpublisher/v3/${path}`, { headers: { authorization: `Bearer ${t}` } });
   return { status: res.status, body: await res.json().catch(() => ({})) };
 }
 

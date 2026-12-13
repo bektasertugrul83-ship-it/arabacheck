@@ -68,7 +68,11 @@ class Billing implements BillingClientStateListener {
         ready = r.getResponseCode() == BillingClient.BillingResponseCode.OK;
         emit("ready", "{\"ok\":" + ready + "}");
         if (ready) { List<Runnable> w = new ArrayList<>(waiting); waiting.clear(); for (Runnable x : w) x.run(); }
-        else error(r);
+        else {
+            // Play bağlantısı kurulamadı (Play Store yok / oturum açılmamış): bekleyen istekler boş yanıtla bitsin
+            if (!waiting.isEmpty()) { waiting.clear(); emit("products", "[]"); }
+            error(r);
+        }
     }
 
     @Override

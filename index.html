@@ -2560,7 +2560,12 @@ window.acBilling = async function(ev, json){
   if (ev === "products"){ proProducts = Array.isArray(d) ? d : []; proRender(); return; }
   if (ev === "cancel"){ proMsg(""); return; }
   if (ev === "pending"){ proMsg("Ödeme beklemede; tamamlandığında hak kendiliğinden eklenecek."); return; }
-  if (ev === "error"){ proMsg(`Google Play işlemi tamamlanamadı (${d && d.code}).`, "err"); return; }
+  if (ev === "error"){
+    const c = d && d.code;   // 2/3: Play hizmeti yok veya oturum açılmamış, 7: ürün zaten sahipli
+    proMsg(c === 3 || c === 2 ? "Google Play ödeme hizmetine ulaşılamadı. Play Store'da oturum açık olduğundan emin olun."
+      : c === 7 ? "Bu ürün zaten satın alınmış; \"Satın alımları geri yükle\"ye basın." : `Google Play işlemi tamamlanamadı (${c}).`, "err");
+    return;
+  }
   if (ev !== "purchase" || !d) return;
   // Açılıştaki kontrol: zaten bağlı ve onaylı abonelik için sunucuya yeniden sorma
   if (d.restore && d.acknowledged && proBal && proBal.sub.active && !proRestoring) return;
