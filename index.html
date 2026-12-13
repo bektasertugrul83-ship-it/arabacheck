@@ -2732,11 +2732,13 @@ function analyze(c){
   if (c.tramer>0){ const tr = -Math.min(0.18, (c.tramer/base)*0.55 + 0.01); adj.push(["Tramer kaydı (" + tl(c.tramer) + ")", tr]); }
   if (c.owners>=3) adj.push([c.owners + (c.owners>=4?"+":"") + ". sahibi", c.owners>=4?-0.035:-0.02]);
   // Bakım geçmişi (ayrıntı verildiyse o, yoksa "Servis bakımlı" kutusu)
-  if (c.maint) adj.push([{yetkili:"Bakım: yetkili serviste, kayıtlı", ozel:"Bakım: özel serviste, düzenli", yok:"Bakım kaydı yok / düzensiz"}[c.maint], {yetkili:0.03, ozel:0.01, yok:-0.04}[c.maint]]);
-  else adj.push([c.service ? "Servis bakımlı" : "Servis bakım kaydı yok", c.service ? 0.02 : -0.03]);
+  // kasko / piyasa değeri bakımlı ortalama aracı yansıtır: düzenli bakım prim değil "normal"dir, eksikliği indirim sebebidir
+  if (c.maint) adj.push([{yetkili:"Bakım: yetkili serviste, kayıtlı", ozel:"Bakım: özel serviste, düzenli", yok:"Bakım kaydı yok / düzensiz"}[c.maint], {yetkili:0.01, ozel:0, yok:-0.04}[c.maint]]);
+  else adj.push([c.service ? "Servis bakımlı" : "Servis bakım kaydı yok", c.service ? 0 : -0.03]);
   // Model talebi (arz-talep, ikinci elde satış kolaylığı)
   const dem = modelDemand(brand||c.brand, model||c.model);
-  if (dem !== "normal") adj.push([dem === "yuksek" ? "Model talebi yüksek (çok aranan)" : "Model talebi düşük (dar alıcı kitlesi)", dem === "yuksek" ? 0.02 : -0.04]);
+  // kasko değeri modelin talebini zaten içerir; talep düzeltmesi kasko verisinin etkisi azaldıkça (liste dışı yıllar) kademeli uygulanır
+  if (dem !== "normal" && ksOff > 0) adj.push([dem === "yuksek" ? "Model talebi yüksek (çok aranan)" : "Model talebi düşük (dar alıcı kitlesi)", (dem === "yuksek" ? 0.02 : -0.04) * ksOff]);
   // Ağır hasar ve kaza geçmişi
   let dmg = 0;
   if (c.accident){ const v = {hafif:-0.02, orta:-0.06, agir:-0.12, pert:-0.30}[c.accident] || 0; dmg += v; adj.push([{hafif:"Hafif kaza geçmişi", orta:"Orta kaza geçmişi", agir:"Ağır kaza geçmişi", pert:"Pert / ağır hasar kayıtlı"}[c.accident], v]); }
