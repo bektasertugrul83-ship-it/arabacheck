@@ -1665,6 +1665,8 @@ function pickModel(brand, seri, detail){
   // seri + ayrıntının ilk kelimesi bir model adıysa önce o ("Egea" + "Cross 1.4" → Egea Cross)
   const sx = seri && detail ? exact(seri + " " + t[0]) : null; if (sx) return sx;
   const e = exact(seri); if (e) return e;
+  // mobil uygulamada seri ve model birleşik gelebilir: "i Serisi i5", "M Serisi M4" → sondaki kelime
+  const st = String(seri || "").trim().split(/\s+/); if (st.length > 1){ const sl = exact(st[st.length - 1]); if (sl) return sl; }
   // BMW M modelleri: "M Serisi" + "M4 Competition" → 4 Serisi (performans sürümü motor adından ayrıca algılanır)
   if (brand === "BMW" && detail){ const bm = norm(detail).match(/^m\s?([1-8])\b/); if (bm && exact(bm[1] + " Serisi")) return bm[1] + " Serisi"; }
   const d = detail ? (exact(t.slice(0, 2).join(" ")) || exact(t[0])) : null; if (d) return d;
@@ -2583,7 +2585,8 @@ const ksPerfToks = t => { let ms = [...new Set(t.match(KS_PERF) || [])];
 const KS_SEMI = /\b(dualogic|easytronic|amt|etg|ags|asg|mmt|robotize)\b/;
 const ksFuel = t => KS_EV.test(t) ? "Elektrik" : KS_DIESEL.test(t) ? "Dizel" : (KS_HYBRID.test(t) && !KS_MILD.test(t)) ? "Hibrit" : "Benzin";
 const ksVal = (e, yi) => (yi >= e[1] && yi < e[1] + e.length - 2) ? e[2 + yi - e[1]] : 0;
-function ksTokens(s){ return norm(s).replace(/[^a-z0-9.+ ]/g, " ").split(/\s+/).filter(Boolean); }
+// "eDrive 40", "E-DRIVE 40" → "edrive40" (kasko listesinde bitişik yazılır)
+function ksTokens(s){ return norm(s).replace(/[^a-z0-9.+ ]/g, " ").replace(/\b([exs])\s?drive\s?(\d{2})\b/g, "$1drive$2").split(/\s+/).filter(Boolean); }
 // Tip adının ilan/form bilgisine benzerliği (motor hacmi, güç, yakıt, vites, paket adları)
 function ksScore(tip, c, userToks){
   const t = " " + ksTokens(tip).join(" ") + " ";
