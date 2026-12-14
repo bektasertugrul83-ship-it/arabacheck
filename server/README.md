@@ -13,15 +13,15 @@ Cloudflare Workers ve D1 veritabanı üzerinde çalışır; düşük kullanımda
 
 Sunucuyu GitHub Actions yükler (`.github/workflows/sunucu.yml`). Veritabanını oluşturur, tabloları kurar, sunucuyu yükler, anahtarları sunucuya aktarır ve sunucu adresini `server/url.txt` olarak depoya yazar. Sonraki uygulama derlemeleri bu adresi kendiliğinden kullanır.
 
-1. **Cloudflare hesabı:** dash.cloudflare.com'da ücretsiz hesap açın. Sol menüden **Workers & Pages** sayfasını bir kez açın; ilk açılışta size bir `workers.dev` alt alan adı verilir (istenirse bir ad seçin).
-2. **Hesap kimliği:** Workers & Pages sayfasının sağ tarafındaki **Account ID** değerini kopyalayın.
-3. **API token:** Sağ üstte profil → **My Profile → API Tokens → Create Token** → **Edit Cloudflare Workers** şablonu → **Use template**. İzinlere **+ Add more** ile `Account · D1 · Edit` satırını ekleyin. **Account Resources** bölümünde kendi hesabınızı seçin → **Continue to summary → Create Token**. Görünen token'ı kopyalayın (bir daha gösterilmez).
-4. **Anthropic anahtarı:** console.anthropic.com → **API Keys → Create Key**. **Billing** bölümünden bakiye yükleyin ve isterseniz aylık harcama sınırı koyun.
-5. **GitHub'a ekleyin:** github.com'da depo → **Settings → Secrets and variables → Actions → New repository secret**. Şu üç gizli değişkeni ekleyin (ad birebir aynı olmalı):
+1. **Cloudflare hesabı:** dash.cloudflare.com/sign-up adresinden ücretsiz hesap açın. Sol menüden **Workers & Pages** sayfasını bir kez açın; `workers.dev` alt alan adınız orada **Your subdomain** satırında görünür.
+2. **Hesap kimliği (Account ID):** Aynı sayfada **Account Details** bölümündeki **Account ID**'nin yanındaki kopyala düğmesine basın. (Başka yol: herhangi bir sayfada **Search** veya Ctrl+K → `Copy account ID`.)
+3. **API token:** dash.cloudflare.com/profile/api-tokens adresini açın (menüden: profil simgesi → **My Profile** → **API Tokens**; yeni **Settings** görünümünde: profil simgesi → **Settings** → **User settings** → **API credentials** → **API tokens**). **Create token** → **Edit Cloudflare Workers** şablonunun yanında **Use template**. **Permissions** bölümünde **Add more** ile yeni satır: `Account` · `D1` · `Edit`. **Account Resources**: `Include` · kendi hesabınız. **Zone Resources**: `Include` · `All zones`. **Continue to summary** → **Create token**. `cfut_` ile başlayan token'ı kopyalayın (yalnızca bir kez gösterilir).
+4. **Anthropic anahtarı:** platform.claude.com'da hesap açın/giriş yapın. **Billing** bölümünden kredi yükleyin; platform.claude.com/spending/spend-limits sayfasından aylık harcama sınırı koyun. platform.claude.com/keys/api-keys → **Create key** (seçenek sorulursa **Continue with an API key**) → ad verin, **Linked account**: kendi adınız *(you)* → oluşturun ve `sk-ant-` ile başlayan anahtarı kopyalayın (yalnızca bir kez gösterilir).
+5. **GitHub'a ekleyin:** depo → **Settings** → sol menüde **Security** bölümünde **Secrets and variables** → **Actions** → **Secrets** sekmesi → **New repository secret**. Şu üç gizli değişkeni ekleyin (ad birebir aynı olmalı):
    - `CLOUDFLARE_API_TOKEN` → 3. adımdaki token
    - `CLOUDFLARE_ACCOUNT_ID` → 2. adımdaki kimlik
    - `ANTHROPIC_API_KEY` → 4. adımdaki anahtar
-6. **Çalıştırın:** depoda **Actions → Sunucuyu yükle → Run workflow**. Birkaç dakika sonra yeşil tik çıkar. Özet sayfasında sunucu adresi yazar ve `server/url.txt` depoya eklenir.
+6. **Çalıştırın:** depoda **Actions** sekmesi → sol menüde **Sunucuyu yükle** → **Run workflow** → dal `main` → **Run workflow**. Birkaç dakika sonra yeşil tik çıkar. Özet sayfasında sunucu adresi yazar ve `server/url.txt` depoya eklenir.
 7. Uygulamayı yeniden derleyin. Google Play sürümünde kullanıcıdan anahtar istenmez; yeni kullanıcı 3 ücretsiz hakla başlar.
 
 Google Play satın almalarının doğrulanması için hizmet hesabını (aşağıda 5. adım) oluşturduktan sonra JSON dosyasının tüm içeriğini `GOOGLE_SERVICE_ACCOUNT` adıyla dördüncü gizli değişken olarak ekleyip iş akışını yeniden çalıştırın. Bu yapılmadan deneme hakları çalışır ama satın almalar doğrulanamaz.
