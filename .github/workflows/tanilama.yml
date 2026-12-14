@@ -33,6 +33,7 @@ jobs:
         run: |
           npx wrangler d1 execute arabacheck --remote --command "SELECT COUNT(*) AS kullanici, SUM(credits) AS kredi FROM users"
           npx wrangler d1 execute arabacheck --remote --command "SELECT source, ok, COUNT(*) AS adet, SUM(in_tokens) AS giris, SUM(out_tokens) AS cikis, datetime(MAX(ts)/1000,'unixepoch') AS son FROM reads WHERE ts > (strftime('%s','now')-172800)*1000 GROUP BY source, ok"
+          npx wrangler d1 execute arabacheck --remote --command "SELECT datetime(ts/1000,'unixepoch') AS zaman, err FROM reads WHERE ok = 0 ORDER BY ts DESC LIMIT 5" || true
       - name: Büyük istek denemesi (Claude çağrılmaz)
         run: |
           URL=$(cat url.txt)

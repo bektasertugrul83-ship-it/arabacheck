@@ -145,7 +145,7 @@ async function purchase(req: Request, env: Env, u: User) {
 }
 
 // Bir hak ayır (abonelik önce, sonra kredi). Hata olursa refund() ile iade edilir; her deneme log() ile kaydedilir.
-async function reserve(env: Env, u: User): Promise<Response | { refund: () => Promise<unknown>; log: (ok: boolean, i?: number, o?: number) => Promise<unknown> }> {
+async function reserve(env: Env, u: User): Promise<Response | { refund: () => Promise<unknown>; log: (ok: boolean, i?: number, o?: number, err?: string) => Promise<unknown> }> {
   const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM reads WHERE user_id = ? AND ts > ?").bind(u.id, Date.now() - 24 * HOUR).first<{ n: number }>();
   if ((day?.n || 0) >= DAILY_CAP) return fail(429, "daily_limit");
 
@@ -163,8 +163,16 @@ async function reserve(env: Env, u: User): Promise<Response | { refund: () => Pr
   }
   if (!source) return fail(402, "no_reads", { balance: balance(u, env) });
   const refund = () => env.DB.prepare(source === "sub" ? "UPDATE users SET sub_used = MAX(0, sub_used - 1) WHERE id = ?" : "UPDATE users SET credits = credits + 1 WHERE id = ?").bind(u.id).run();
-  const log = (ok: boolean, i = 0, o = 0) => env.DB.prepare("INSERT INTO reads (user_id, ts, source, ok, in_tokens, out_tokens) VALUES (?, ?, ?, ?, ?, ?)").bind(u.id, Date.now(), source, ok ? 1 : 0, i, o).run();
+  const log = (ok: boolean, i = 0, o = 0, err = "") => env.DB.prepare("INSERT INTO reads (user_id, ts, source, ok, in_tokens, out_tokens, err) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(u.id, Date.now(), source, ok ? 1 : 0, i, o, err.slice(0, 500) || null).run();
   return { refund, log };
+}
+
+// Claude hatasını sınıflandır: hesap/anahtar sorunu (kredi bitti, anahtar geçersiz) kullanıcıdan değil sunucudan kaynaklanır
+function aiFailCode(e: unknown): string {
+  if (!(e instanceof Anthropic.APIError)) return "ai_failed";
+  if (e.status === 401 || e.status === 403) return "ai_unavailable";
+  if (e.status === 400 && /credit balance|billing/i.test(String(e.message))) return "ai_unavailable";
+  return "ai_failed";
 }
 
 type ImageIn = { media_type?: string; data?: string };
@@ -196,17 +204,17 @@ async function read(req: Request, env: Env, u: User) {
       output_config: { effort: "low", format: { type: "json_schema", schema: AI_SCHEMA } },
       messages: [{ role: "user", content }],
     });
-    if (res.stop_reason === "refusal") { await refund(); await log(false); return fail(422, "refusal") }
+    if (res.stop_reason === "refusal") { await refund(); await log(false, 0, 0, "refusal"); return fail(422, "refusal") }
     const block = res.content.find(x => x.type === "text");
     const v = JSON.parse(block && block.type === "text" ? block.text : "{}");
     await log(true, res.usage?.input_tokens || 0, res.usage?.output_tokens || 0);
     const nu = (await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(u.id).first<User>())!;
     return json({ v, balance: balance(nu, env) });
   } catch (e) {
-    await refund(); await log(false);
+    await refund(); await log(false, 0, 0, String(e));
     const status = e instanceof Anthropic.APIError ? e.status : 0;
     console.error("claude", status, String(e));
-    return fail(502, "ai_failed", { status });
+    return fail(502, aiFailCode(e), { status });
   }
 }
 
@@ -236,17 +244,17 @@ async function chat(req: Request, env: Env, u: User) {
       system: CHAT_INSTR + "\n\nRAPOR:\n" + context,
       messages: msgs.map(m => ({ role: m.role as "user" | "assistant", content: m.content! })),
     });
-    if (res.stop_reason === "refusal") { await refund(); await log(false); return fail(422, "refusal") }
+    if (res.stop_reason === "refusal") { await refund(); await log(false, 0, 0, "refusal"); return fail(422, "refusal") }
     const text = res.content.filter(x => x.type === "text").map(x => x.type === "text" ? x.text : "").join("").trim();
     if (!text) { await refund(); await log(false); return fail(502, "ai_failed", { status: 0 }) }
     await log(true, res.usage?.input_tokens || 0, res.usage?.output_tokens || 0);
     const nu = (await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(u.id).first<User>())!;
     return json({ text, balance: balance(nu, env) });
   } catch (e) {
-    await refund(); await log(false);
+    await refund(); await log(false, 0, 0, String(e));
     const status = e instanceof Anthropic.APIError ? e.status : 0;
     console.error("claude chat", status, String(e));
-    return fail(502, "ai_failed", { status });
+    return fail(502, aiFailCode(e), { status });
   }
 }
 

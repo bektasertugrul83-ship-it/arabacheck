@@ -175,6 +175,9 @@ footer{padding:30px 0 50px;color:var(--ink3);font-size:12.5px;text-align:center}
 .card .sub{color:var(--ink3);font-size:13.5px;margin-bottom:20px}
 /* Rapor: kısa özet ve katlanır ayrıntılar */
 .sum-card{margin-top:20px}
+.read-note{margin:8px 0 4px;padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.5;background:var(--warn-bg);color:var(--ink)}
+.read-note.ai{background:var(--good-bg)}
+.read-note button{margin:6px 6px 0 0;font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:9px;background:var(--w);border:1.5px solid var(--line);color:var(--n700)}
 .chat-card{margin-top:20px}
 .chat-card h2 .badge{font-size:11.5px}
 .chat-log{display:flex;flex-direction:column;gap:10px;margin-top:12px}
@@ -1000,6 +1003,7 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
 
     <div class="card sum-card" id="r-sum">
       <h2>Kısaca</h2>
+      <p class="read-note hidden" id="r-read"></p>
       <div class="sum-rows" id="r-sum-rows"></div>
     </div>
     <div class="card chat-card" id="r-chat">
@@ -2092,10 +2096,11 @@ async function fillFromText(){
   if (/^(https?:\/\/|www\.)\S+$/.test(text)){ $("#link").value = text; $("#paste").value = ""; msg.textContent = ""; applyLink(); return; }
   if (text.length < 40){ textErr("Metin çok kısa. İlan sayfasındaki fiyat, km ve araç bilgilerini içeren yazıyı yapıştırın."); return; }
   pasteBusy = true;
+  readInfo = sampleFn ? null : {ai: false, why: aiOffReason()};
   if (!sampleFn && aiReady()){
     msg.className = ""; msg.textContent = "Claude ilanı okuyor…"; $("#btn-paste").disabled = true;
     try { await aiFill({text}); pasteBusy = false; $("#btn-paste").disabled = false; return; }
-    catch(e){ msg.className = "err"; msg.textContent = aiErrorText(e) + " Yerel okuma kullanılıyor."; }
+    catch(e){ readInfo = {ai: false, why: "okuma başarısız oldu (" + aiErrorText(e) + ")"}; msg.className = "err"; msg.textContent = aiErrorText(e) + " Yerel okuma kullanılıyor."; }
     $("#btn-paste").disabled = false;
   }
   const local = parseListing(text);
@@ -2154,11 +2159,16 @@ async function fillFromImages(files){
   files = [...files].filter(f => /^image\//.test(f.type) || /\.(png|jpe?g|webp|heic)$/i.test(f.name));
   if (!files.length) return;
   const msg = $("#pb-msg"), lab = $("#ocr-label"), prog = $("#ocr-prog"), bar = $("#ocr-bar");
+  readInfo = {ai: false, why: aiOffReason()};
   if (aiReady()){
     lab.classList.add("busy"); prog.classList.remove("hidden"); bar.style.width = "35%";
     msg.className = ""; msg.textContent = `Claude ilanı okuyor${files.length > 1 ? ` (${files.length} görüntü)` : ""}…`;
     try { await aiFill({files}); return; }
-    catch(e){ msg.className = "err"; msg.textContent = aiErrorText(e) + " Yazı tanımaya geçiliyor…"; await new Promise(r => setTimeout(r, 1200)); }
+    catch(e){
+      readInfo = {ai: false, why: "okuma başarısız oldu (" + aiErrorText(e) + ")"};
+      const st = $("#sv-steps .sv-st.now span"); if (st) st.textContent = "Yapay zekâ okuyamadı, yazı tanımaya geçildi";
+      msg.className = "err"; msg.textContent = aiErrorText(e) + " Yazı tanımaya geçiliyor…"; await new Promise(r => setTimeout(r, 1200));
+    }
     finally { lab.classList.remove("busy"); prog.classList.add("hidden"); $("#ocr-file").value = ""; }
   }
   lab.classList.add("busy"); prog.classList.remove("hidden"); bar.style.width = "3%";
@@ -2258,11 +2268,14 @@ const SV = {
       return;
     }
     $("#sv-foot-x").classList.remove("hidden");
+    $("#sv-foot-x").textContent = aiReady() ? "Ekran görüntüleri okunmak üzere yapay zekâya (Claude) gönderilir; 1 hak kullanılır."
+      : "Yapay zekâ kullanılmıyor: " + aiOffReason() + " Okuma cihazınızda yazı tanımayla yapılır.";
     $("#sv-alt").textContent = "Ekran görüntüsü seç";
     $("#sv-title").textContent = "İlan okunuyor";
     $("#sv-sub").textContent = "Birkaç saniye sürer. Bilgiler okununca rapor kendiliğinden açılır.";
-    const labels = state === "images" ? ["Ekran görüntüleri alındı", "Fiyat, km ve hasar bilgileri okunuyor", "Rapor hazırlanıyor"]
-                                      : ["İlan sayfası alındı", "Fiyat, km ve hasar bilgileri okunuyor", "Rapor hazırlanıyor"];
+    const how = aiReady() ? "Yapay zekâ okuyor: fiyat, km ve hasar bilgileri" : "Yazı tanıma okuyor: fiyat, km ve hasar bilgileri";
+    const labels = state === "images" ? ["Ekran görüntüleri alındı", how, "Rapor hazırlanıyor"]
+                                      : ["İlan sayfası alındı", how, "Rapor hazırlanıyor"];
     $("#sv-steps").innerHTML = labels.map((t, i) => `<div class="sv-st" data-i="${i + 1}"><i></i><span>${t}</span></div>`).join("");
     SV.step(2);
   },
@@ -2396,31 +2409,30 @@ async function aiClient(){
   // Anahtar kullanıcının kendi cihazında; istek doğrudan Anthropic'e gider
   return new Anthropic({ apiKey: aiKey(), dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 120000 });
 }
-const nul = t => ({anyOf: [t, {type: "null"}]});
 const AI_SCHEMA = {
   type: "object", additionalProperties: false,
   properties: {
-    marka: nul({type: "string"}), seri: nul({type: "string", description: "Model/seri adı, ör. Passat, C Serisi, SLK, Corolla"}),
-    paket: nul({type: "string", description: "Motor ve donanım, ör. 1.5 TSI Business, SLK 200 Kompressor"}),
-    yil: nul({type: "integer"}), km: nul({type: "integer"}), fiyatTL: nul({type: "integer"}),
-    yakit: nul({type: "string", enum: ["Benzin","Dizel","LPG","Hibrit","Elektrik"]}),
-    vites: nul({type: "string", enum: ["Manuel","Otomatik","Yarı Otomatik"]}),
-    satici: nul({type: "string", enum: ["Sahibinden","Galeriden","Yetkili bayiden"]}),
-    sahip: nul({type: "integer"}), tramerTL: nul({type: "integer"}),
+    marka: {type: "string"}, seri: {type: "string", description: "Model/seri adı, ör. Passat, C Serisi, SLK, Corolla"},
+    paket: {type: "string", description: "Motor ve donanım, ör. 1.5 TSI Business, SLK 200 Kompressor"},
+    yil: {type: "integer"}, km: {type: "integer"}, fiyatTL: {type: "integer"},
+    yakit: {type: "string", enum: ["Benzin","Dizel","LPG","Hibrit","Elektrik",""]},
+    vites: {type: "string", enum: ["Manuel","Otomatik","Yarı Otomatik",""]},
+    satici: {type: "string", enum: ["Sahibinden","Galeriden","Yetkili bayiden",""]},
+    sahip: {type: "integer"}, tramerTL: {type: "integer"},
     boyaBolumuGorunuyor: {type: "boolean", description: "Boya/değişen şeması veya listesi görüntülerde var mı"},
     boyaliParcalar: {type: "array", items: {type: "string"}}, lokalBoyaliParcalar: {type: "array", items: {type: "string"}},
     degisenParcalar: {type: "array", items: {type: "string"}},
-    agirHasarKayitli: nul({type: "boolean"}), servisBakimli: nul({type: "boolean"}),
-    motorHacmiCC: nul({type: "integer"}), motorGucuHP: nul({type: "integer"}), yakitTuketimi: nul({type: "number"}),
-    sunroof: nul({type: "boolean"}), adaptifHizSabitleyici: nul({type: "boolean"}), geriGorusKamerasi: nul({type: "boolean"}),
+    agirHasarKayitli: {type: "string", enum: ["Evet","Hayır","Bilinmiyor"]}, servisBakimli: {type: "string", enum: ["Evet","Hayır","Bilinmiyor"]},
+    motorHacmiCC: {type: "integer"}, motorGucuHP: {type: "integer"}, yakitTuketimi: {type: "number"},
+    sunroof: {type: "boolean"}, adaptifHizSabitleyici: {type: "boolean"}, geriGorusKamerasi: {type: "boolean"},
     onemliNotlar: {type: "array", items: {type: "string"}, description: "Alıcı için önemli satıcı notları (en fazla 4, kısa): yapılan bakımlar, hasar açıklaması, kusurlar"}
   },
   required: ["marka","seri","paket","yil","km","fiyatTL","yakit","vites","satici","sahip","tramerTL","boyaBolumuGorunuyor","boyaliParcalar","lokalBoyaliParcalar","degisenParcalar","agirHasarKayitli","servisBakimli","motorHacmiCC","motorGucuHP","yakitTuketimi","sunroof","adaptifHizSabitleyici","geriGorusKamerasi","onemliNotlar"]
 };
-const AI_INSTR = `Bunlar Türkiye'deki bir ikinci el araç ilanının (sahibinden.com, arabam.com vb.) ekran görüntüleri veya metni. Yalnızca ilanda açıkça görünen bilgileri çıkar; görünmeyen alanlar null olsun, tahmin yürütme.
+const AI_INSTR = `Bunlar Türkiye'deki bir ikinci el araç ilanının (sahibinden.com, arabam.com vb.) ekran görüntüleri veya metni. Yalnızca ilanda açıkça görünen bilgileri çıkar, tahmin yürütme. İlanda görünmeyen yazı alanlarını boş bırak (""), görünmeyen sayıları 0 yaz; km ve tramerTL görünmüyorsa -1 yaz (0 km ve 0 TL Tramer gerçek değer olabilir). agirHasarKayitli ve servisBakimli görünmüyorsa "Bilinmiyor"; sunroof, adaptifHizSabitleyici ve geriGorusKamerasi yalnızca donanım listesinde açıkça varsa true.
 - Fiyat ve Tramer TL tutarını tam sayı olarak yaz (1.385.000 TL → 1385000).
 - Boya/değişen: araba şemasındaki renkleri ve parça listesini oku. "Lokal boyalı" parçaları lokalBoyaliParcalar'a, "boyalı" olanları boyaliParcalar'a, "değişmiş/değişen" olanları degisenParcalar'a yaz. Bu bölüm hiç görünmüyorsa boyaBolumuGorunuyor=false ve listeler boş.
-- "Ağır Hasar Kayıtlı: Evet" ise agirHasarKayitli=true; "Hayır" ise false.
+- "Ağır Hasar Kayıtlı: Evet" ise agirHasarKayitli="Evet"; "Hayır" ise "Hayır".
 - onemliNotlar: alıcının bilmesi gereken kısa notlar (yapılan bakımlar, kusurlar, hasar açıklaması); yoksa boş liste.`;
 async function fileToImageBlock(file){
   // Uzun kenarı 1568 piksele indir, JPEG olarak gönder (daha hızlı ve ucuz; metin okunaklı kalır)
@@ -2435,7 +2447,8 @@ function aiErrorText(e){
   if (PRO && e && e.code){
     const t = {no_reads: "Yapay zekâ okuma hakkınız bitti; \"Yapay zekâ ayarı\"ndan abone olabilir veya kredi alabilirsiniz.",
       daily_limit: "Bugünkü okuma sınırına ulaşıldı; yarın yeniden deneyin.", refusal: "Claude bu isteği yanıtlamadı (hakkınız düşmedi).",
-      ai_failed: "Yapay zekâ okuması başarısız oldu (hakkınız düşmedi).", network: "Sunucuya bağlanılamadı; internet bağlantınızı kontrol edin.",
+      ai_failed: "Yapay zekâ okuması başarısız oldu (hakkınız düşmedi).",
+      ai_unavailable: "Yapay zekâ hizmeti şu an kullanılamıyor (hakkınız düşmedi).", network: "Sunucuya bağlanılamadı; internet bağlantınızı kontrol edin.",
       too_many_images: "En fazla 6 ekran görüntüsü okunabilir.", bad_chat: "Soru gönderilemedi; sohbeti yenileyip tekrar deneyin.", unauthorized: "Oturum yenilendi; lütfen yeniden deneyin."}[e.code];
     if (t) return t;
     return "Yapay zekâ okuması başarısız oldu.";
@@ -2490,8 +2503,9 @@ function aiToParsed(v){
     o.painted = Math.min(10, (v.boyaliParcalar || []).length + (v.lokalBoyaliParcalar || []).length);
     o.changed = Math.min(8, (v.degisenParcalar || []).length);
   }
-  if (v.agirHasarKayitli === true) o.accident = "pert";
-  if (typeof v.servisBakimli === "boolean") o.service = v.servisBakimli;
+  if (v.agirHasarKayitli === "Evet" || v.agirHasarKayitli === true) o.accident = "pert";
+  if (v.servisBakimli === "Evet" || v.servisBakimli === "Hayır") o.service = v.servisBakimli === "Evet";
+  else if (typeof v.servisBakimli === "boolean") o.service = v.servisBakimli;
   if (v.motorHacmiCC >= 600 && v.motorHacmiCC <= 8000) o.cc = v.motorHacmiCC;
   if (v.motorGucuHP >= 40 && v.motorGucuHP <= 1500) o.hp = v.motorGucuHP;
   if (v.yakitTuketimi > 1 && v.yakitTuketimi < 30) o.cons = v.yakitTuketimi;
@@ -2511,11 +2525,36 @@ async function aiFill({files, text}){
   const notes = (v.onemliNotlar || []).slice(0, 4);
   msg.className = need.length ? "" : "ok";
   const costTxt = cost == null ? (proBal ? `kalan hak: ${proBal.total}` : "") : usdText(cost);
+  readInfo = {ai: true, left: proBal ? proBal.total : null};
   msg.innerHTML = `✓ Claude okudu${costTxt ? ` (${costTxt})` : ""}: ${done.length} alan — ${esc(done.join(", "))}` + (need.length ? ` — eksik: ${need.map(k=>names[k]).join(", ")}` : "") +
     (notes.length ? `<br><b>Satıcı notları:</b> ${notes.map(esc).join(" · ")}` : "");
   afterFill();
   return done.length;
 }
+// Yapay zekâ neden kullanılmıyor (okuma ekranında ve raporda gösterilir)
+function aiOffReason(){
+  if (!navigator.onLine) return "internet bağlantısı yok.";
+  if (PRO){
+    if (!proConsent()) return "Yapay zekâ ayarında açılmamış.";
+    if (proBal && proBal.total <= 0) return "yapay zekâ hakkınız bitti.";
+    return "";
+  }
+  return aiKey() ? "Yapay zekâ ayarında kapalı." : "Yapay zekâ ayarında açılmamış.";
+}
+let readInfo = null;   // son ilan okumasını kim yaptı: {ai:true, left} | {ai:false, why}
+function readNote(){
+  const el = $("#r-read"); if (!el) return;
+  if (!readInfo){ el.classList.add("hidden"); return; }
+  el.classList.remove("hidden");
+  el.className = "read-note" + (readInfo.ai ? " ai" : "");
+  el.innerHTML = readInfo.ai
+    ? `✓ İlan bilgileri yapay zekâ (Claude) ile okundu${readInfo.left != null ? ` · kalan hak: ${readInfo.left}` : ""}. Yine de bilgileri kontrol edin.`
+    : `İlan bilgileri telefonda yazı tanımayla okundu; yapay zekâ kullanılmadı — ${esc(readInfo.why || "")} Eksik veya yanlış alan olabilir. <button type="button" id="r-read-ai">Yapay zekâ ayarı</button> <button type="button" id="r-read-edit">Bilgileri düzelt</button>`;
+}
+document.addEventListener("click", e => {
+  if (e.target.id === "r-read-ai") $("#ai-open").click();
+  if (e.target.id === "r-read-edit") $("#btn-edit").click();
+});
 function aiRenderState(){
   if (current && $("#chat-note")) chatRender();
   const st = $("#ai-state"); if (!st) return;
@@ -3448,6 +3487,7 @@ function render(r){
   $("#r-tips").innerHTML = r.tips.map(x=>`<li>${esc(x)}</li>`).join("");
   renderDeal(r);
   renderSummary(r);
+  readNote();
   costInputs(r); renderCost();
   chatReset(r);
   show("result");
@@ -3833,7 +3873,7 @@ $("#btn-reset").addEventListener("click", ()=>{
   $("#brand").scrollIntoView({behavior:"smooth", block:"center"});
 });
 function goHome(){ show("home"); if(location.hash) history.replaceState(null,"",location.pathname+location.search); }
-function resetForm(){ $("#car-form").reset(); $("#paste").value=""; $("#pb-msg").textContent=""; $("#pb-open").classList.add("hidden"); setSeg("fuel","Benzin"); setSeg("gear","Manuel"); $("#owners").value="2"; $("#link").value=""; $("#link-hint").className="link-hint"; $("#link-hint").textContent="Linkteki marka, model ve yıl bilgisi otomatik algılanır — kalan bilgileri aşağıdan tamamlayın."; }
+function resetForm(){ readInfo = null; $("#car-form").reset(); $("#paste").value=""; $("#pb-msg").textContent=""; $("#pb-open").classList.add("hidden"); setSeg("fuel","Benzin"); setSeg("gear","Manuel"); $("#owners").value="2"; $("#link").value=""; $("#link-hint").className="link-hint"; $("#link-hint").textContent="Linkteki marka, model ve yıl bilgisi otomatik algılanır — kalan bilgileri aşağıdan tamamlayın."; }
 
 function summaryText(){
   const r=current, c=r.car;
