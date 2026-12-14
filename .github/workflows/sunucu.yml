@@ -92,8 +92,24 @@ jobs:
 
       - name: Sunucuyu dene
         run: |
-          sleep 5
-          curl -fsS -A "arabacheck-deploy/1.0" "$URL/" | tee /dev/stderr | grep -q '"ok":true'
+          # Yeni sürümün yayılması birkaç saniye sürebilir: 6 kez dene
+          for i in 1 2 3 4 5 6; do
+            sleep 5
+            code=$(curl -sS -A "arabacheck-deploy/1.0" -o body.txt -w '%{http_code}' "$URL/" || echo 000)
+            echo "Deneme $i: HTTP $code — $(head -c 300 body.txt 2>/dev/null)"
+            if [ "$code" = "200" ] && grep -q '"ok":true' body.txt; then exit 0; fi
+          done
+          # Hâlâ hata varsa sunucunun hata kaydını göster
+          echo "::group::Sunucu hata kaydı (wrangler tail)"
+          (timeout 40 npx wrangler tail arabacheck --format pretty > tail.log 2>&1 &)
+          sleep 15
+          curl -sS -A "arabacheck-deploy/1.0" "$URL/" > /dev/null || true
+          curl -sS -A "arabacheck-deploy/1.0" -X POST "$URL/v1/register" > /dev/null || true
+          sleep 20
+          cat tail.log || true
+          echo "::endgroup::"
+          echo "::error::Sunucu yüklendi ama yanıt vermiyor (HTTP $code). Ayrıntı yukarıdaki kayıtta."
+          exit 1
 
       - name: Adresi depoya yaz (server/url.txt)
         run: |
