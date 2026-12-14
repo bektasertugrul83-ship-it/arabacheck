@@ -1,9 +1,9 @@
-# ArabaCheck sunucusu (ücretli yapay zekâ okuma)
+# ArabaCheck sunucusu (ücretli yapay zekâ okuma ve araç asistanı)
 
 Google Play sürümünde ilan ekran görüntüleri bu sunucu üzerinden Claude'a gönderilir. Sunucunun görevleri:
 
 - **Anonim hesap:** Kullanıcıdan ad veya e-posta alınmaz. Uygulama ilk kullanımda rastgele bir hesap açar ve yeni hesaba deneme hakkı verilir.
-- **Hak takibi:** Abonelikte her ay belirli sayıda okuma hakkı, kredi paketinde süresiz hak.
+- **Hak takibi:** Abonelikte her ay belirli sayıda okuma hakkı, kredi paketinde süresiz hak. Bir ilan okuması da, asistana sorulan bir soru da 1 hak kullanır.
 - **Google Play doğrulaması:** Satın almanın gerçekten yapıldığı Google'a sorulur. Aynı satın alma iki kez hak vermez.
 - **Claude isteği:** Anthropic anahtarı yalnızca sunucuda durur. Okuma başarısız olursa düşen hak geri verilir.
 
@@ -89,8 +89,8 @@ npm run dev
 
 ## Sınırlar ve güvenlik
 
-- **İstek sınırları:** İstek başına en fazla 6 görüntü. Hesap başına günde en fazla 60 okuma (abonelikte de). Aynı IP'den günde 5'ten fazla yeni hesaba deneme hakkı verilmez.
-- **Kapalı istek:** Sunucu Claude'a yalnızca ilan okuma talimatını ve şemasını gönderir. Uygulamadan gelen istek, başka amaçla Claude kullanmaya açık değildir.
+- **İstek sınırları:** İstek başına en fazla 6 görüntü. Asistanda rapor özeti en fazla 8.000 karakter, soru en fazla 2.000 karakter, geçmiş en fazla 10 soru. Hesap başına günde en fazla 60 okuma/soru (abonelikte de). Aynı IP'den günde 5'ten fazla yeni hesaba deneme hakkı verilmez.
+- **Sınırlı istek:** Okumada sunucu Claude'a yalnızca ilan okuma talimatını ve şemasını gönderir. Asistanda kullanıcı serbest soru yazabilir; sistem talimatı Claude'u araç alımı konusunda tutar ve her soru 1 hak düşürdüğü için başka amaçla kullanım sınırlıdır.
 - **Abonelik taşınması:** Abonelik aynı anda tek hesaba bağlıdır. Uygulama yeniden kurulup "Satın alımları geri yükle" denirse yeni hesaba taşınır; o ayın kullanılmış hakları da birlikte taşınır.
 - **Maliyet takibi:** Okuma kayıtları `reads` tablosunda tutulur:
 

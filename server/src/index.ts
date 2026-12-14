@@ -3,8 +3,9 @@
 //   GET  /v1/balance   → kalan okuma hakları
 //   POST /v1/purchase  → Google Play satın almasını doğrula, hak ekle
 //   POST /v1/read      → ilan ekran görüntülerini Claude ile oku (1 hak düşer; hata olursa iade edilir)
+//   POST /v1/chat      → araç asistanına soru sor (rapor özeti + sohbet geçmişi; 1 hak düşer, hata olursa iade edilir)
 import Anthropic from "@anthropic-ai/sdk";
-import { AI_INSTR, AI_SCHEMA } from "./prompt";
+import { AI_INSTR, AI_SCHEMA, CHAT_INSTR } from "./prompt";
 import { checkProduct, checkSubscription, setApiBase } from "./play";
 
 export interface Env {
@@ -28,6 +29,7 @@ interface User {
 
 const MODEL = "claude-opus-5-5";
 const MAX_IMAGES = 6, MAX_IMAGE_B64 = 2_500_000, MAX_TEXT = 20_000;
+const MAX_CONTEXT = 8_000, MAX_TURNS = 21, MAX_MSG = 2_000;   // asistan: rapor özeti, sohbet uzunluğu, mesaj başına karakter
 const DAILY_CAP = 60;              // aboneliğe rağmen günlük üst sınır (kötüye kullanıma karşı)
 const REGS_PER_IP_DAY = 5;
 const HOUR = 3_600_000;
@@ -142,18 +144,8 @@ async function purchase(req: Request, env: Env, u: User) {
   return json({ ok: true, balance: balance(nu, env) });
 }
 
-type ImageIn = { media_type?: string; data?: string };
-
-async function read(req: Request, env: Env, u: User) {
-  const b = await req.json().catch(() => null) as { images?: ImageIn[]; text?: string } | null;
-  const images = Array.isArray(b?.images) ? b!.images : [];
-  const text = typeof b?.text === "string" ? b!.text.slice(0, MAX_TEXT) : "";
-  if (!images.length && text.trim().length < 20) return fail(400, "empty");
-  if (images.length > MAX_IMAGES) return fail(400, "too_many_images");
-  for (const im of images)
-    if (!im || !["image/jpeg", "image/png", "image/webp"].includes(String(im.media_type)) || typeof im.data !== "string" || im.data.length > MAX_IMAGE_B64)
-      return fail(400, "bad_image");
-
+// Bir hak ayır (abonelik önce, sonra kredi). Hata olursa refund() ile iade edilir; her deneme log() ile kaydedilir.
+async function reserve(env: Env, u: User): Promise<Response | { refund: () => Promise<unknown>; log: (ok: boolean, i?: number, o?: number) => Promise<unknown> }> {
   const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM reads WHERE user_id = ? AND ts > ?").bind(u.id, Date.now() - 24 * HOUR).first<{ n: number }>();
   if ((day?.n || 0) >= DAILY_CAP) return fail(429, "daily_limit");
 
@@ -172,6 +164,24 @@ async function read(req: Request, env: Env, u: User) {
   if (!source) return fail(402, "no_reads", { balance: balance(u, env) });
   const refund = () => env.DB.prepare(source === "sub" ? "UPDATE users SET sub_used = MAX(0, sub_used - 1) WHERE id = ?" : "UPDATE users SET credits = credits + 1 WHERE id = ?").bind(u.id).run();
   const log = (ok: boolean, i = 0, o = 0) => env.DB.prepare("INSERT INTO reads (user_id, ts, source, ok, in_tokens, out_tokens) VALUES (?, ?, ?, ?, ?, ?)").bind(u.id, Date.now(), source, ok ? 1 : 0, i, o).run();
+  return { refund, log };
+}
+
+type ImageIn = { media_type?: string; data?: string };
+
+async function read(req: Request, env: Env, u: User) {
+  const b = await req.json().catch(() => null) as { images?: ImageIn[]; text?: string } | null;
+  const images = Array.isArray(b?.images) ? b!.images : [];
+  const text = typeof b?.text === "string" ? b!.text.slice(0, MAX_TEXT) : "";
+  if (!images.length && text.trim().length < 20) return fail(400, "empty");
+  if (images.length > MAX_IMAGES) return fail(400, "too_many_images");
+  for (const im of images)
+    if (!im || !["image/jpeg", "image/png", "image/webp"].includes(String(im.media_type)) || typeof im.data !== "string" || im.data.length > MAX_IMAGE_B64)
+      return fail(400, "bad_image");
+
+  const r = await reserve(env, u);
+  if (r instanceof Response) return r;
+  const { refund, log } = r;
 
   const content: Anthropic.Beta.BetaContentBlockParam[] = images.map(im => ({
     type: "image", source: { type: "base64", media_type: im.media_type as "image/jpeg", data: im.data! },
@@ -200,6 +210,46 @@ async function read(req: Request, env: Env, u: User) {
   }
 }
 
+type Turn = { role?: string; content?: string };
+
+async function chat(req: Request, env: Env, u: User) {
+  const b = await req.json().catch(() => null) as { context?: string; messages?: Turn[] } | null;
+  const context = typeof b?.context === "string" ? b!.context.slice(0, MAX_CONTEXT) : "";
+  const msgs = Array.isArray(b?.messages) ? b!.messages : [];
+  // Sırayla kullanıcı / asistan; kullanıcıyla başlayıp kullanıcıyla biter
+  if (!context.trim() || !msgs.length || msgs.length > MAX_TURNS || msgs.length % 2 === 0) return fail(400, "bad_chat");
+  for (let i = 0; i < msgs.length; i++) {
+    const m = msgs[i];
+    if (!m || m.role !== (i % 2 ? "assistant" : "user") || typeof m.content !== "string" || !m.content.trim() || m.content.length > MAX_MSG * (i % 2 ? 3 : 1))
+      return fail(400, "bad_chat");
+  }
+
+  const r = await reserve(env, u);
+  if (r instanceof Response) return r;
+  const { refund, log } = r;
+  try {
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 1, timeout: 90_000 });
+    const res = await client.beta.messages.create({
+      model: MODEL, max_tokens: 4000,
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+      output_config: { effort: "low" },
+      system: CHAT_INSTR + "\n\nRAPOR:\n" + context,
+      messages: msgs.map(m => ({ role: m.role as "user" | "assistant", content: m.content! })),
+    });
+    if (res.stop_reason === "refusal") { await refund(); await log(false); return fail(422, "refusal") }
+    const text = res.content.filter(x => x.type === "text").map(x => x.type === "text" ? x.text : "").join("").trim();
+    if (!text) { await refund(); await log(false); return fail(502, "ai_failed", { status: 0 }) }
+    await log(true, res.usage?.input_tokens || 0, res.usage?.output_tokens || 0);
+    const nu = (await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(u.id).first<User>())!;
+    return json({ text, balance: balance(nu, env) });
+  } catch (e) {
+    await refund(); await log(false);
+    const status = e instanceof Anthropic.APIError ? e.status : 0;
+    console.error("claude chat", status, String(e));
+    return fail(502, "ai_failed", { status });
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -207,12 +257,13 @@ export default {
     setApiBase(env.GOOGLE_API_BASE);
     try {
       if (path === "/v1/register" && req.method === "POST") return await register(req, env);
-      if (path === "/v1/balance" || path === "/v1/purchase" || path === "/v1/read") {
+      if (path === "/v1/balance" || path === "/v1/purchase" || path === "/v1/read" || path === "/v1/chat") {
         let u = await auth(req, env);
         if (!u) return fail(401, "unauthorized");
         if (path === "/v1/balance" && req.method === "GET") { u = await refreshSub(u, env); return json({ id: u.id, balance: balance(u, env) }); }
         if (path === "/v1/purchase" && req.method === "POST") return await purchase(req, env, u);
         if (path === "/v1/read" && req.method === "POST") return await read(req, env, u);
+        if (path === "/v1/chat" && req.method === "POST") return await chat(req, env, u);
       }
       if (path === "/") return json({ name: "arabacheck", ok: true });
       return fail(404, "not_found");
