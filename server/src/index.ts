@@ -3,9 +3,10 @@
 //   GET  /v1/balance   → kalan okuma hakları
 //   POST /v1/purchase  → Google Play satın almasını doğrula, hak ekle
 //   POST /v1/read      → ilan ekran görüntülerini Claude ile oku (1 hak düşer; hata olursa iade edilir)
+//   POST /v1/price     → yapay zekâ okumasından sonra fiyat incelemesi (okumanın biletiyle; ek hak düşmez)
 //   POST /v1/chat      → araç asistanına soru sor (rapor özeti + sohbet geçmişi; 1 hak düşer, hata olursa iade edilir)
 import Anthropic from "@anthropic-ai/sdk";
-import { AI_INSTR, AI_SCHEMA, CHAT_INSTR } from "./prompt";
+import { AI_INSTR, AI_SCHEMA, CHAT_INSTR, PRICE_INSTR, PRICE_SCHEMA } from "./prompt";
 import { checkProduct, checkSubscription, setApiBase } from "./play";
 
 export interface Env {
@@ -145,7 +146,7 @@ async function purchase(req: Request, env: Env, u: User) {
 }
 
 // Bir hak ayır (abonelik önce, sonra kredi). Hata olursa refund() ile iade edilir; her deneme log() ile kaydedilir.
-async function reserve(env: Env, u: User): Promise<Response | { refund: () => Promise<unknown>; log: (ok: boolean, i?: number, o?: number, err?: string) => Promise<unknown> }> {
+async function reserve(env: Env, u: User): Promise<Response | { refund: () => Promise<unknown>; log: (ok: boolean, i?: number, o?: number, err?: string) => Promise<number> }> {
   const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM reads WHERE user_id = ? AND ts > ?").bind(u.id, Date.now() - 24 * HOUR).first<{ n: number }>();
   if ((day?.n || 0) >= DAILY_CAP) return fail(429, "daily_limit");
 
@@ -163,7 +164,10 @@ async function reserve(env: Env, u: User): Promise<Response | { refund: () => Pr
   }
   if (!source) return fail(402, "no_reads", { balance: balance(u, env) });
   const refund = () => env.DB.prepare(source === "sub" ? "UPDATE users SET sub_used = MAX(0, sub_used - 1) WHERE id = ?" : "UPDATE users SET credits = credits + 1 WHERE id = ?").bind(u.id).run();
-  const log = (ok: boolean, i = 0, o = 0, err = "") => env.DB.prepare("INSERT INTO reads (user_id, ts, source, ok, in_tokens, out_tokens, err) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(u.id, Date.now(), source, ok ? 1 : 0, i, o, err.slice(0, 500) || null).run();
+  const log = async (ok: boolean, i = 0, o = 0, err = "") => {
+    const r = await env.DB.prepare("INSERT INTO reads (user_id, ts, source, ok, in_tokens, out_tokens, err) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(u.id, Date.now(), source, ok ? 1 : 0, i, o, err.slice(0, 500) || null).run();
+    return Number(r.meta?.last_row_id || 0);
+  };
   return { refund, log };
 }
 
@@ -207,13 +211,47 @@ async function read(req: Request, env: Env, u: User) {
     if (res.stop_reason === "refusal") { await refund(); await log(false, 0, 0, "refusal"); return fail(422, "refusal") }
     const block = res.content.find(x => x.type === "text");
     const v = JSON.parse(block && block.type === "text" ? block.text : "{}");
-    await log(true, res.usage?.input_tokens || 0, res.usage?.output_tokens || 0);
+    const ticket = await log(true, res.usage?.input_tokens || 0, res.usage?.output_tokens || 0);
     const nu = (await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(u.id).first<User>())!;
-    return json({ v, balance: balance(nu, env) });
+    return json({ v, ticket, balance: balance(nu, env) });
   } catch (e) {
     await refund(); await log(false, 0, 0, String(e));
     const status = e instanceof Anthropic.APIError ? e.status : 0;
     console.error("claude", status, String(e));
+    return fail(502, aiFailCode(e), { status });
+  }
+}
+
+const PRICE_WINDOW = 30 * 60_000;   // okumadan sonra fiyat incelemesi için süre
+
+async function price(req: Request, env: Env, u: User) {
+  const b = await req.json().catch(() => null) as { ticket?: number; data?: string } | null;
+  const ticket = Number(b?.ticket) || 0;
+  const data = typeof b?.data === "string" ? b!.data.slice(0, MAX_TEXT) : "";
+  if (!ticket || data.trim().length < 20) return fail(400, "bad_price");
+  // Bilet: bu kullanıcının son 30 dakikadaki başarılı okuması, daha önce kullanılmamış
+  const t = await env.DB.prepare("UPDATE reads SET price_used = 1 WHERE id = ? AND user_id = ? AND ok = 1 AND price_used = 0 AND ts > ? RETURNING id")
+    .bind(ticket, u.id, Date.now() - PRICE_WINDOW).first();
+  if (!t) return fail(403, "no_ticket");
+  const release = () => env.DB.prepare("UPDATE reads SET price_used = 0 WHERE id = ?").bind(ticket).run();
+  try {
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 1, timeout: 90_000 });
+    const res = await client.beta.messages.create({
+      model: MODEL, max_tokens: 4000,
+      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+      output_config: { effort: "low", format: { type: "json_schema", schema: PRICE_SCHEMA } },
+      messages: [{ role: "user", content: PRICE_INSTR + "\n\nVERİ:\n" + data }],
+    });
+    if (res.stop_reason === "refusal") { await release(); return fail(422, "refusal") }
+    const block = res.content.find(x => x.type === "text");
+    const v = JSON.parse(block && block.type === "text" ? block.text : "{}");
+    await env.DB.prepare("UPDATE reads SET in_tokens = in_tokens + ?, out_tokens = out_tokens + ? WHERE id = ?")
+      .bind(res.usage?.input_tokens || 0, res.usage?.output_tokens || 0, ticket).run();
+    return json({ v });
+  } catch (e) {
+    await release();
+    const status = e instanceof Anthropic.APIError ? e.status : 0;
+    console.error("claude price", status, String(e));
     return fail(502, aiFailCode(e), { status });
   }
 }
@@ -265,13 +303,14 @@ export default {
     setApiBase(env.GOOGLE_API_BASE);
     try {
       if (path === "/v1/register" && req.method === "POST") return await register(req, env);
-      if (path === "/v1/balance" || path === "/v1/purchase" || path === "/v1/read" || path === "/v1/chat") {
+      if (path === "/v1/balance" || path === "/v1/purchase" || path === "/v1/read" || path === "/v1/chat" || path === "/v1/price") {
         let u = await auth(req, env);
         if (!u) return fail(401, "unauthorized");
         if (path === "/v1/balance" && req.method === "GET") { u = await refreshSub(u, env); return json({ id: u.id, balance: balance(u, env) }); }
         if (path === "/v1/purchase" && req.method === "POST") return await purchase(req, env, u);
         if (path === "/v1/read" && req.method === "POST") return await read(req, env, u);
         if (path === "/v1/chat" && req.method === "POST") return await chat(req, env, u);
+        if (path === "/v1/price" && req.method === "POST") return await price(req, env, u);
       }
       if (path === "/") return json({ name: "arabacheck", ok: true });
       return fail(404, "not_found");
