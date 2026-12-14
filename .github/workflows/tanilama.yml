@@ -1,0 +1,52 @@
+# Sunucu tanılama: okuma kayıtlarını ve büyük istekte sunucunun davranışını gösterir.
+# Claude çağrılmaz (ücret çıkmaz). Elle çalıştırılır: Actions → "Sunucu tanılama" → Run workflow.
+name: Sunucu tanılama
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tanilama:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Veritabanı kimliği
+        run: |
+          id=$(npx wrangler d1 list --json | node -e 'const l=JSON.parse(require("fs").readFileSync(0,"utf8"));const d=l.find(x=>x.name==="arabacheck");process.stdout.write(d?d.uuid:"")')
+          sed -i "s/BURAYA_D1_KIMLIGI/$id/" wrangler.toml
+      - name: Okuma kayıtları (son 2 gün)
+        run: |
+          npx wrangler d1 execute arabacheck --remote --command "SELECT COUNT(*) AS kullanici, SUM(credits) AS kredi FROM users"
+          npx wrangler d1 execute arabacheck --remote --command "SELECT source, ok, COUNT(*) AS adet, SUM(in_tokens) AS giris, SUM(out_tokens) AS cikis, datetime(MAX(ts)/1000,'unixepoch') AS son FROM reads WHERE ts > (strftime('%s','now')-172800)*1000 GROUP BY source, ok"
+      - name: Büyük istek denemesi (Claude çağrılmaz)
+        run: |
+          URL=$(cat url.txt)
+          (timeout 60 npx wrangler tail arabacheck --format json > tail.log 2>&1 &)
+          sleep 15
+          tok=$(curl -sS -A "arabacheck-diag/1.0" -X POST "$URL/v1/register" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(JSON.parse(s).token||"")}catch{}})')
+          echo "Hesap: ${tok:+açıldı}"
+          for kb in 200 800 2400; do
+            # Geçersiz türde (image/gif) görüntü: sunucu ayrıştırır, Claude'a göndermeden reddeder
+            node -e "const n=$kb*1024;const d='A'.repeat(n);const im=[0,1,2,3].map(()=>({media_type:'image/gif',data:d}));process.stdout.write(JSON.stringify({images:im}))" > body.json
+            code=$(curl -sS -A "arabacheck-diag/1.0" -o resp.txt -w '%{http_code}' -X POST "$URL/v1/read" -H "authorization: Bearer $tok" -H "content-type: application/json" --data-binary @body.json || echo 000)
+            echo "4 x ${kb} KB görüntü → HTTP $code $(head -c 200 resp.txt)"
+          done
+          sleep 25
+          echo "::group::Sunucu kaydı"
+          node -e 'const fs=require("fs");for(const l of fs.readFileSync("tail.log","utf8").split("\n")){try{const j=JSON.parse(l);console.log(j.outcome,j.event&&j.event.request&&j.event.request.url,JSON.stringify(j.exceptions||[]),JSON.stringify((j.logs||[]).map(x=>x.message)))}catch{ if(l.trim()) console.log(l) }}'
+          echo "::endgroup::"
