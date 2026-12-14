@@ -1,0 +1,54 @@
+# Yapay zekâ hakkı ekleme (uygulama sahibi için). Google Play satın alması kurulmadan önce hak yüklemek için.
+# Elle çalıştırılır: Actions → "Yapay zekâ hakkı ekle" → Run workflow.
+# Hesap kimliği boş bırakılırsa en son yapay zekâ kullanan hesaba (sizin telefonunuz) eklenir.
+name: Yapay zekâ hakkı ekle
+
+on:
+  workflow_dispatch:
+    inputs:
+      adet:
+        description: "Eklenecek hak sayısı"
+        required: true
+        default: "20"
+      hesap:
+        description: "Hesap kimliği (boş: en son kullanan hesap)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  ekle:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      ADET: ${{ inputs.adet }}
+      HESAP: ${{ inputs.hesap }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - name: Veritabanı kimliği
+        run: |
+          id=$(npx wrangler d1 list --json | node -e 'const l=JSON.parse(require("fs").readFileSync(0,"utf8"));const d=l.find(x=>x.name==="arabacheck");process.stdout.write(d?d.uuid:"")')
+          sed -i "s/BURAYA_D1_KIMLIGI/$id/" wrangler.toml
+      - name: Hakkı ekle
+        run: |
+          if ! [[ "$ADET" =~ ^[0-9]{1,4}$ ]] || [ "$ADET" -lt 1 ] || [ "$ADET" -gt 1000 ]; then echo "Hak sayısı 1-1000 arası bir sayı olmalı"; exit 1; fi
+          if [ -n "$HESAP" ]; then
+            if ! [[ "$HESAP" =~ ^[0-9a-f]{32}$ ]]; then echo "Hesap kimliği geçersiz"; exit 1; fi
+            HEDEF="'$HESAP'"
+          else
+            HEDEF="(SELECT user_id FROM reads ORDER BY ts DESC LIMIT 1)"
+          fi
+          npx wrangler d1 execute arabacheck --remote --command "UPDATE users SET credits = credits + $ADET WHERE id = $HEDEF"
+          npx wrangler d1 execute arabacheck --remote --command "SELECT id, credits AS kalan_kredi, datetime(created/1000,'unixepoch') AS acilis FROM users WHERE id = $HEDEF"
