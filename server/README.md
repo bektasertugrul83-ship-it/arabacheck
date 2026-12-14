@@ -9,7 +9,26 @@ Google Play sürümünde ilan ekran görüntüleri bu sunucu üzerinden Claude'a
 
 Cloudflare Workers ve D1 veritabanı üzerinde çalışır; düşük kullanımda ücretsiz katmanda kalır.
 
-## Bir kerelik kurulum
+## Kolay kurulum: GitHub üzerinden (bilgisayara bir şey kurmadan)
+
+Sunucuyu GitHub Actions yükler (`.github/workflows/sunucu.yml`). Veritabanını oluşturur, tabloları kurar, sunucuyu yükler, anahtarları sunucuya aktarır ve sunucu adresini `server/url.txt` olarak depoya yazar. Sonraki uygulama derlemeleri bu adresi kendiliğinden kullanır.
+
+1. **Cloudflare hesabı:** dash.cloudflare.com'da ücretsiz hesap açın. Sol menüden **Workers & Pages** sayfasını bir kez açın; ilk açılışta size bir `workers.dev` alt alan adı verilir (istenirse bir ad seçin).
+2. **Hesap kimliği:** Workers & Pages sayfasının sağ tarafındaki **Account ID** değerini kopyalayın.
+3. **API token:** Sağ üstte profil → **My Profile → API Tokens → Create Token** → **Edit Cloudflare Workers** şablonu → **Use template**. İzinlere **+ Add more** ile `Account · D1 · Edit` satırını ekleyin. **Account Resources** bölümünde kendi hesabınızı seçin → **Continue to summary → Create Token**. Görünen token'ı kopyalayın (bir daha gösterilmez).
+4. **Anthropic anahtarı:** console.anthropic.com → **API Keys → Create Key**. **Billing** bölümünden bakiye yükleyin ve isterseniz aylık harcama sınırı koyun.
+5. **GitHub'a ekleyin:** github.com'da depo → **Settings → Secrets and variables → Actions → New repository secret**. Şu üç gizli değişkeni ekleyin (ad birebir aynı olmalı):
+   - `CLOUDFLARE_API_TOKEN` → 3. adımdaki token
+   - `CLOUDFLARE_ACCOUNT_ID` → 2. adımdaki kimlik
+   - `ANTHROPIC_API_KEY` → 4. adımdaki anahtar
+6. **Çalıştırın:** depoda **Actions → Sunucuyu yükle → Run workflow**. Birkaç dakika sonra yeşil tik çıkar. Özet sayfasında sunucu adresi yazar ve `server/url.txt` depoya eklenir.
+7. Uygulamayı yeniden derleyin. Google Play sürümünde kullanıcıdan anahtar istenmez; yeni kullanıcı 3 ücretsiz hakla başlar.
+
+Google Play satın almalarının doğrulanması için hizmet hesabını (aşağıda 5. adım) oluşturduktan sonra JSON dosyasının tüm içeriğini `GOOGLE_SERVICE_ACCOUNT` adıyla dördüncü gizli değişken olarak ekleyip iş akışını yeniden çalıştırın. Bu yapılmadan deneme hakları çalışır ama satın almalar doğrulanamaz.
+
+Anahtarlar GitHub'da şifreli saklanır; depo herkese açık olsa da görünmez ve günlüklerde maskelenir. `server/` altındaki kod değiştiğinde iş akışı kendiliğinden yeniden çalışır.
+
+## Elle kurulum (bilgisayardan)
 
 Gerekenler: Node.js 20+ ve bir Cloudflare hesabı (ücretsiz).
 
