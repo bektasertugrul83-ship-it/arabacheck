@@ -1538,7 +1538,7 @@ const BRAND_DEPR = {
 };
 // Sıfırı pahalı araçların ikinci el talebi dar: 5 M ₺ üstünde değer kaybı belirgin hızlanır.
 // Güçlü marka imajı bunu yumuşatır (2021 Cayenne ≈ sıfırın %46'sı, 2020 E 200 ≈ %39; 2018 520i ≈ %28).
-const TIER_BRAND = {"Porsche":0.5,"Lexus":0.5,"Toyota":0.5,"Mercedes-Benz":0.62,"Volvo":0.9,"Ferrari":0.35,"Lamborghini":0.45,"Rolls-Royce":0.7,"Bentley":0.9};
+const TIER_BRAND = {"Porsche":0.5,"Lexus":0.5,"Toyota":0.5,"Mercedes-Benz":0.62,"Volvo":0.9,"Ferrari":0,"Lamborghini":0.45,"Rolls-Royce":0.7,"Bentley":0.9};
 function tierPenalty(np){
   if (np <= 5e6) return 0;
   if (np <= 7e6) return (np - 5e6) / 2e6 * 0.015;
@@ -1962,7 +1962,10 @@ function parseListing(text){
   const marka = field(L, ["Marka"]), seri = field(L, ["Seri"]), modelF = field(L, ["Model"]);
   if (marka) o.brand = findBrand(marka) || marka;
   if (seri){ if (modelF && norm(modelF)!==norm(seri)) o.engine = modelF; }
-  if (seri || modelF) o.model = pickModel(o.brand, seri, seri ? modelF : null) || seri || modelF;
+  if (seri || modelF) o.model = pickModel(o.brand, seri, seri ? modelF : null) || (!seri ? pickModel(o.brand, null, modelF) : null) || seri || modelF;
+  // Seri satırı olmayan ilanlar ("Model: 296 GTB"): model adından sonra kalan kısım paket/motor bilgisidir (GTB, GTS…)
+  if (!seri && modelF && o.model && !o.engine){ const rest = String(modelF).trim().slice(String(o.model).length).trim();
+    if (rest && norm(modelF).startsWith(norm(o.model))) o.engine = rest; }
   if (!o.brand){ // başlıktan dene
     const p = parseLink("https://x.com/" + encodeURIComponent(L.slice(0,40).join(" ").replace(/\s+/g,"-")));
     if (p){ if(p.brand) o.brand=p.brand; if(p.model) o.model=p.model; if(p.year && !o.year) o.year=p.year; }
@@ -3236,8 +3239,10 @@ function analyze(c){
   if (c.acc){ eq += 0.015; adj.push(["Adaptif hız sabitleyici", 0.015]); }
   if (c.camera){ eq += 0.01; adj.push(["Geri görüş kamerası", 0.01]); }
   // Motor: güç sınıf ortalamasına göre; Türkiye'de 2.0 üstü motorlar (ÖTV/MTV) daha zor satılır; tüketim
-  if (c.hp > 0 && !(ks && ks.specific)){ const typ = {e:100, m:150, p:220}[cls] || 140; const v = clamp(0.12 * Math.log(c.hp / typ), -0.06, 0.1); if (Math.abs(v) >= 0.005) adj.push([`Motor gücü (${c.hp} hp)`, v]); }
-  if (c.cc > 0 && !(ks && ks.specific)){ const v = cls === "p" ? (c.cc > 3000 ? -0.03 : 0) : (c.cc > 2500 ? -0.07 : c.cc > 2000 ? -0.04 : 0); if (v) adj.push([`Motor hacmi (${fmt(c.cc)} cc) — yüksek vergi`, v]); }
+  // kasko listesinde tek bir tip kaldıysa (Ferrari 296 GTB gibi) motor gücü/hacmi o tipin değerinde zaten var
+  const ksOne = ks && (ks.specific || (ks.n === 1 && !ks.weak));
+  if (c.hp > 0 && !ksOne){ const typ = {e:100, m:150, p:220}[cls] || 140; const v = clamp(0.12 * Math.log(c.hp / typ), -0.06, 0.1); if (Math.abs(v) >= 0.005) adj.push([`Motor gücü (${c.hp} hp)`, v]); }
+  if (c.cc > 0 && !ksOne){ const v = cls === "p" ? (c.cc > 3000 ? -0.03 : 0) : (c.cc > 2500 ? -0.07 : c.cc > 2000 ? -0.04 : 0); if (v) adj.push([`Motor hacmi (${fmt(c.cc)} cc) — yüksek vergi`, v]); }
   if (c.cons > 0){ const v = c.cons > 9 ? -0.03 : c.cons < 5 ? 0.02 : 0; if (v) adj.push([`Yakıt tüketimi (${String(c.cons).replace(".", ",")} L/100 km)`, v]); }
   if (c.aiAdj && c.aiAdj.pct) adj.push(["Yapay zekâ değerlendirmesi (ilan açıklaması)", clamp(c.aiAdj.pct, -15, 15) / 100]);
   const totalAdj = Math.max(-0.6, adj.reduce((s,a)=>s+a[1],0));
@@ -3502,7 +3507,7 @@ function validateCar(){
   const kmTxt = raw("#km"), km = num(kmTxt), age = NOW_YEAR - (+$("#year").value || NOW_YEAR);
   if (/^-/.test(kmTxt)) add("#km", "Kilometre eksi olamaz.");
   else if (km > 1500000) add("#km", "Kilometre çok yüksek görünüyor. Doğru yazdığınızdan emin olun.");
-  else if (km < 1000 && age >= 2) add("#km", `${km} km, ${$("#year").value} model bir araç için çok düşük. 120 bin km için 120000 yazın.`);
+  else if (km > 0 && km < 1000 && age >= 2) add("#km", `${km} km, ${$("#year").value} model bir araç için çok düşük. 120 bin km için 120000 yazın.`);
   // Fiyat (boş bırakılabilir)
   const pr = num(raw("#price"));
   if (raw("#price") && (pr < 20000 || pr > 500000000)) add("#price", pr < 20000 ? "İlan fiyatı çok düşük görünüyor. Fiyatı TL olarak tam yazın (ör. 850000)." : "İlan fiyatı çok yüksek görünüyor. Doğru yazdığınızdan emin olun.");
