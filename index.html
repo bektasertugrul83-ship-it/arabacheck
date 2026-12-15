@@ -2028,8 +2028,10 @@ function parseListing(text){
     if (/boyas[ıi]z|boyal[ıi](\s*parça)?\s*(yok|bulunmamaktad)/i.test(all) && o.painted==null) o.painted = 0;
   }
   // Motor hacmi / gücü / tüketim, ağır hasar kaydı, donanım
-  const ccF = field(L, ["Motor Hacmi","Silindir Hacmi"]).match(/(\d[\d.]{2,5})/); if (ccF){ const v = num(ccF[1]); if (v >= 600 && v <= 8000) o.cc = v; }
-  const hpF = field(L, ["Motor Gücü","Beygir Gücü","Güç"]).match(/(\d{2,4})/); if (hpF){ const v = +hpF[1]; if (v >= 40 && v <= 1200) o.hp = v; }
+  // sahibinden eski/az bilinen araçlarda aralık yazar ("51 - 75 HP", "1300 cm3' e kadar"): gerçek değer değildir, alınmaz
+  const isRange = s => /\d\s*[-–]\s*\d|kadar|üzeri|uzeri|ve alt/i.test(s);
+  const ccF = isRange(field(L, ["Motor Hacmi","Silindir Hacmi"])) ? null : field(L, ["Motor Hacmi","Silindir Hacmi"]).match(/(\d[\d.]{2,5})/); if (ccF){ const v = num(ccF[1]); if (v >= 600 && v <= 8000) o.cc = v; }
+  const hpF = isRange(field(L, ["Motor Gücü","Beygir Gücü","Güç"])) ? null : field(L, ["Motor Gücü","Beygir Gücü","Güç"]).match(/(\d{2,4})/); if (hpF){ const v = +hpF[1]; if (v >= 40 && v <= 1200) o.hp = v; }
   const csF = field(L, ["Ortalama Yakıt Tüketimi","Yakıt Tüketimi"]).match(/(\d{1,2}(?:[.,]\d)?)/); if (csF){ const v = parseFloat(csF[1].replace(",", ".")); if (v > 1 && v < 30) o.cons = v; }
   const ah = norm(field(L, ["Ağır Hasar Kayıtlı","Ağır Hasarlı","Ağır Hasar"]) || "");
   if (/^evet/.test(ah)) o.accident = "pert";
@@ -2451,6 +2453,7 @@ const AI_INSTR = `Bunlar Türkiye'deki bir ikinci el araç ilanının (sahibinde
 - Boya/değişen: araba şemasındaki renkleri ve parça listesini oku. "Lokal boyalı" parçaları lokalBoyaliParcalar'a, "boyalı" olanları boyaliParcalar'a, "değişmiş/değişen" olanları degisenParcalar'a yaz. Bu bölüm hiç görünmüyorsa boyaBolumuGorunuyor=false ve listeler boş.
 - "Ağır Hasar Kayıtlı: Evet" ise agirHasarKayitli="Evet"; "Hayır" ise "Hayır".
 - Yakıt "Benzin (Hafif Hibrit)" veya "mild hybrid" ise yakit="Benzin" (tam hibrit değildir).
+- Motor gücü veya hacmi aralık olarak yazılmışsa ("51 - 75 HP", "1300 cm3'e kadar", "601 HP ve üzeri") gerçek değer değildir: 0 yaz.
 - seri ve paket: ilanın Seri/Model satırlarını birleştirmeden aynen yaz (ör. Seri "RS", Model "RS 6" → seri "RS", paket "RS 6 ..." ).
 - onemliNotlar: alıcının bilmesi gereken kısa notlar (yapılan bakımlar, kusurlar, hasar açıklaması); yoksa boş liste.`;
 async function fileToImageBlock(file){

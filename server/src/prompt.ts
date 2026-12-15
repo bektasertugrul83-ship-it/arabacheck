@@ -27,6 +27,7 @@ export const AI_INSTR = `Bunlar Türkiye'deki bir ikinci el araç ilanının (sa
 - Boya/değişen: araba şemasındaki renkleri ve parça listesini oku. "Lokal boyalı" parçaları lokalBoyaliParcalar'a, "boyalı" olanları boyaliParcalar'a, "değişmiş/değişen" olanları degisenParcalar'a yaz. Bu bölüm hiç görünmüyorsa boyaBolumuGorunuyor=false ve listeler boş.
 - "Ağır Hasar Kayıtlı: Evet" ise agirHasarKayitli="Evet"; "Hayır" ise "Hayır".
 - Yakıt "Benzin (Hafif Hibrit)" veya "mild hybrid" ise yakit="Benzin" (tam hibrit değildir).
+- Motor gücü veya hacmi aralık olarak yazılmışsa ("51 - 75 HP", "1300 cm3'e kadar", "601 HP ve üzeri") gerçek değer değildir: 0 yaz.
 - seri ve paket: ilanın Seri/Model satırlarını birleştirmeden aynen yaz (ör. Seri "RS", Model "RS 6" → seri "RS", paket "RS 6 ..." ).
 - onemliNotlar: alıcının bilmesi gereken kısa notlar (yapılan bakımlar, kusurlar, hasar açıklaması); yoksa boş liste.`;
 
