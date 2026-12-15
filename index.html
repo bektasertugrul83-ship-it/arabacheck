@@ -3007,7 +3007,10 @@ function ksScore(tip, c, userToks){
   const disp = (String(c.engine||"").match(/\b(\d)[.,](\d)\b/) || [])[0]?.replace(",", ".") || (c.cc > 600 ? (Math.round(c.cc/100)/10).toFixed(1) : "");
   const td = (t.match(/\b(\d\.\d)\b/) || [])[1];
   if (disp && td) s += td === disp ? 3 : -2;
-  if (c.hp > 40){ const nums = (t.match(/\b\d{2,3}\b/g) || []).map(Number); if (nums.some(n => n >= 50 && Math.abs(n - c.hp) <= Math.max(3, c.hp*0.03))) s += 2; }
+  if (c.hp > 40){ const nums = (t.match(/\b\d{2,3}\b/g) || []).map(Number);
+    // elektrikli tiplerde güç kW yazılır ("SEAL 390KW" = 530 hp)
+    const kw = [...t.matchAll(/\b(\d{2,3})\s?kw\b/g)].map(m => Math.round(+m[1] * 1.36));
+    if (nums.concat(kw).some(n => n >= 50 && Math.abs(n - c.hp) <= Math.max(3, c.hp*0.03))) s += 2; }
   if (c.fuel){ const f = ksFuel(t), u = c.fuel === "LPG" ? "Benzin" : c.fuel; s += f === u ? 1 : (u === "Hibrit" && f === "Benzin") ? -1 : -3; }
   for (const m of ksPerfToks(t)) if (!userToks.includes(m.replace(/\s+/g, ""))) s -= 1.5;
   const BODY = /\b(hb|hatchback|sw|touring|tourer|estate|kombi|wagon|variant|avant|cabrio|cabriolet|coupe|roadster|spider|van|panelvan|camlivan|gran|grand|long|lwb)\b/g;

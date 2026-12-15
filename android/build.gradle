@@ -12,8 +12,8 @@ android {
         applicationId edition == 'release' ? 'com.arabacheck.android' : 'com.arabacheck.app'
         minSdk 24
         targetSdk 35
-        versionCode 69
-        versionName '3.11'
+        versionCode 70
+        versionName '3.12'
     }
     sourceSets.main {
         manifest.srcFile 'AndroidManifest.xml'
