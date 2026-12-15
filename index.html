@@ -461,7 +461,9 @@ html.app .ai-row{order:1}
 #ai-dlg::backdrop{background:rgba(4,10,28,.6)}
 #ab-set{display:none}
 html.app.v-home #ab-set,html.app.v-history #ab-set,html.app.v-compare #ab-set{display:grid;margin-left:auto}
-html.app.v-home #ai-row,html.app.v-home .bub-how,html.app .legal{display:none!important}
+html.app.v-home #ai-row,html.app .legal{display:none!important}
+.bub-how ol{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;line-height:1.5}
+.bub-tips{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);line-height:1.5;font-size:13px}
 #set-dlg{border:0;padding:0;margin:0;inset:0;width:100%;max-width:100%;height:100%;max-height:100%;background:var(--bg,#F3F5FA);color:var(--ink)}
 #set-dlg[open]{display:flex;flex-direction:column}
 #set-dlg::backdrop{background:rgba(4,10,28,.6)}
@@ -810,12 +812,19 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
         <div class="bub-card hidden" id="bub-card">
           <div class="bub-top">
             <div class="bub-ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#fff"/></svg></div>
-            <div><span class="bub-tag">En kolayı</span><b>Baloncukla oku</b><span>sahibinden'de ilanı açın, baloncuğa dokunun — rapor hazır.</span></div>
+            <div><span class="bub-tag">En kolayı</span><b>Baloncukla oku</b><span>İlan uygulamanızda ilanı açın, baloncuğa dokunun — rapor hazır.</span></div>
           </div>
           <div class="bub-foot"><button type="button" class="btn-main bub-go" id="bub-go">Baloncuğu başlat</button><button type="button" class="bub-stop hidden" id="bub-stop">Kapat</button></div>
-          <details class="bub-how"><summary>Nasıl çalışır?</summary>
-            <ol><li><b>Baloncuğu başlat</b>'a basın, izinleri onaylayın</li><li>sahibinden'de ilanı açıp <b>baloncuğa dokunun</b> (gerekirse kaydırıp bir daha)</li><li><b>Analiz et</b>'e basın — rapor açılır, baloncuk kapanır</li></ol>
-            <small>Ekran yalnızca baloncuğa dokunduğunuz anda ve cihazınızda yakalanır.</small>
+          <details class="bub-how" id="bub-how" open><summary>Baloncuk nasıl kullanılır?</summary>
+            <ol>
+              <li><b>Baloncuğu başlat</b>'a basın. İlk seferde telefon iki izin ister: <b>diğer uygulamaların üzerinde gösterme</b> (baloncuğun ekranda durabilmesi için) ve <b>ekran yakalama</b> (dokunduğunuz anda ekranı okuyabilmek için). İkisini de onaylayın.</li>
+              <li>Ekranın kenarında yuvarlak bir <b>baloncuk</b> belirir. Parmağınızla sürükleyip ilanın üstünü kapatmayan bir yere taşıyabilirsiniz.</li>
+              <li>İlan uygulamanızı açın ve incelemek istediğiniz <b>ilanın sayfasına</b> girin (ilan listesi değil, ilanın kendisi).</li>
+              <li>Fiyat, yıl ve kilometrenin göründüğü yerde <b>baloncuğa bir kez dokunun</b>. O anki ekran okunur ve baloncuğun yanında <b>Analiz et (1)</b> düğmesi çıkar.</li>
+              <li>Boya/değişen şeması, Tramer veya açıklama aşağıdaysa sayfayı kaydırıp <b>tekrar dokunun</b>. Her dokunuş yeni bir ekran ekler; sayı düğmede görünür.</li>
+              <li><b>Analiz et</b>'e basın. ArabaCheck açılır, bilgiler forma yerleşir ve rapor hazırlanır; baloncuk kendiliğinden gizlenir.</li>
+            </ol>
+            <p class="bub-tips"><b>İpuçları:</b> Baloncuğu kapatmak için üzerine <b>basılı tutun</b>. Yeni bir ilan için yeniden <b>Baloncuğu başlat</b>'a basmanız yeterli. Ekran yalnızca baloncuğa dokunduğunuz anda yakalanır, görüntüler telefonunuzda işlenir; yapay zekâ ile okuma açıksa okunmak üzere gönderilir.</p>
           </details>
         </div>
 
@@ -1237,9 +1246,6 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
     </div>
     <div class="set-h">Yardım</div>
     <div class="set-card">
-      <details class="set-row set-det"><summary><span><b>Baloncuk nasıl çalışır?</b><small>sahibinden uygulamasında ilanı okuma</small></span><em>›</em></summary>
-        <ol><li><b>Baloncuğu başlat</b>'a basın, izinleri onaylayın</li><li>sahibinden'de ilanı açıp <b>baloncuğa dokunun</b> (gerekirse kaydırıp bir daha)</li><li><b>Analiz et</b>'e basın — rapor açılır, baloncuk kapanır</li></ol>
-        <p>Ekran yalnızca baloncuğa dokunduğunuz anda ve cihazınızda yakalanır.</p></details>
       <details class="set-row set-det"><summary><span><b>Ekran görüntüsüyle analiz</b><small>Galeriden 2–3 görüntü seçme</small></span><em>›</em></summary>
         <p>İlanın fiyat, bilgiler ve boya/değişen kısımlarının ekran görüntüsünü alın. Ana ekranda <b>Ekran görüntüsü</b>'ne basıp hepsini birlikte seçin; form kendiliğinden dolar, eksik kalanları <b>Araç bilgileri</b> sekmesinden tamamlayabilirsiniz.</p></details>
     </div>
@@ -2332,7 +2338,7 @@ const SV = {
       $("#sv-act").textContent = "Ekran görüntüsü seç"; $("#sv-act").classList.remove("hidden");
       if (HAS_BUBBLE){
         $("#sv-sub").textContent = (opt.found ? `${opt.found} ilanı. ` : "") + "Fiyat, km ve hasar bilgilerini ArabaCheck baloncuğuyla tek dokunuşla okuyun.";
-        $("#sv-steps").innerHTML = ["<b>Baloncukla oku</b>'ya basın — ilan sahibinden'de açılır", "Bilgilerin göründüğü yerde <b>baloncuğa dokunun</b>", "<b>Analiz et</b>'e basın — rapor kendiliğinden açılır"]
+        $("#sv-steps").innerHTML = ["<b>Baloncukla oku</b>'ya basın — ilan, ilan uygulamasında açılır", "Bilgilerin göründüğü yerde <b>baloncuğa dokunun</b>", "<b>Analiz et</b>'e basın — rapor kendiliğinden açılır"]
           .map((t, i) => `<div class="sv-st num"><i>${i + 1}</i><span>${t}</span></div>`).join("");
         $("#sv-close").textContent = "Vazgeç";
         $("#sv-act").textContent = "Baloncukla oku"; $("#sv-alt").classList.remove("hidden");
@@ -2344,7 +2350,7 @@ const SV = {
       $("#sv-title").textContent = "Bu bir ilan değil gibi";
       $("#sv-sub").textContent = "Görüntüde fiyat, kilometre ya da araç bilgisi bulunamadı. Rapor hazırlanmadı.";
       $("#sv-steps").innerHTML = (HAS_BUBBLE
-          ? ["sahibinden'de <b>ilanın kendisini</b> açın", "Fiyat ve km'nin göründüğü yerde <b>baloncuğa dokunun</b>", "Hasar bilgisi aşağıdaysa kaydırıp <b>bir daha dokunun</b>"]
+          ? ["İlan uygulamasında <b>ilanın kendisini</b> açın", "Fiyat ve km'nin göründüğü yerde <b>baloncuğa dokunun</b>", "Hasar bilgisi aşağıdaysa kaydırıp <b>bir daha dokunun</b>"]
           : ["İlanın <b>fiyat ve bilgilerinin</b> göründüğü yerin ekran görüntüsünü alın", "Gerekirse 2–3 ekran görüntüsü seçin", "Ya da bilgileri <b>elle girin</b>"])
         .map((t, i) => `<div class="sv-st num"><i>${i + 1}</i><span>${t}</span></div>`).join("");
       $("#sv-close").textContent = "Tamam";
@@ -4198,6 +4204,9 @@ window.acBack = function(){
   if (h.classList.contains("v-home") && h.classList.contains("hs-bilgi")){ setHomeTab("ekle"); return true; }
   return false;
 };
+// Baloncuk açıklaması: kapatılırsa kapalı kalır
+try { if (localStorage.getItem("arabacheck:bubhow") === "0") $("#bub-how").open = false; } catch {}
+$("#bub-how").addEventListener("toggle", () => lsSet("arabacheck:bubhow", $("#bub-how").open ? "1" : "0"));
 // Ayarlar
 function setRender(){
   const ai = $("#ai-state"); $("#set-ai-state").innerHTML = ai ? ai.innerHTML : "";
