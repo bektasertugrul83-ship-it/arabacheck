@@ -2985,8 +2985,8 @@ const ksPerfToks = t => { let ms = [...new Set(t.match(KS_PERF) || [])];
 const KS_SEMI = /\b(dualogic|easytronic|amt|etg|ags|asg|mmt|robotize)\b/;
 const ksFuel = t => KS_EV.test(t) ? "Elektrik" : KS_DIESEL.test(t) ? "Dizel" : (KS_HYBRID.test(t) && !KS_MILD.test(t)) ? "Hibrit" : "Benzin";
 const ksVal = (e, yi) => (yi >= e[1] && yi < e[1] + e.length - 2) ? e[2 + yi - e[1]] : 0;
-// "eDrive 40", "E-DRIVE 40" → "edrive40" (kasko listesinde bitişik yazılır)
-function ksTokens(s){ return norm(s).replace(/[^a-z0-9.+ ]/g, " ").replace(/\b([exs])\s?drive\s?(\d{2})\b/g, "$1drive$2").split(/\s+/).filter(Boolean); }
+// "eDrive 40", "E-DRIVE 40" → "edrive40"; ilandaki "RS 6" → "rs6" (kasko listesinde bitişik yazılır; "RS 2.0" motor hacmidir, birleşmez)
+function ksTokens(s){ return norm(s).replace(/[^a-z0-9.+ ]/g, " ").replace(/\b([exs])\s?drive\s?(\d{2})\b/g, "$1drive$2").replace(/\brs\s(\d)(?![.\d])/g, "rs$1").split(/\s+/).filter(Boolean); }
 // Tip adının ilan/form bilgisine benzerliği (motor hacmi, güç, yakıt, vites, paket adları)
 function ksScore(tip, c, userToks){
   const t = " " + ksTokens(tip).join(" ") + " ";
@@ -3056,6 +3056,16 @@ function kaskoValue(brand, model, c, R){
   const scored = ents.map(e => ({e, s: ksScore(e[0], c, userToks)}));
   let best = Math.max(...scored.map(x => x.s));
   let group = scored.filter(x => x.s >= best - 0.5).map(x => x.e);
+  // seçilen tiplerin o yıl için hiç değeri yoksa (başka kuşak: 2017'nin RS6 560'ı ile 2021 RS6 600 gibi), o yıl listede olan
+  // ve neredeyse aynı derecede benzeyen tiplere geçilir; eski kuşağın değerini yıllar ötesine taşımaktan daha doğru
+  // yalnızca ilanda performans sürümü yazıyorsa (RS6, M5, AMG…) ve aynı sürümün o yıl tipi varsa
+  const userPerf = ksPerfToks(" " + userToks.join(" ") + " ").map(m => m.replace(/\s+/g, ""));
+  if (userPerf.length && yi >= 0 && yi < KASKO.n && !group.some(e => ksVal(e, yi) > 0)){
+    const tipPerf = e => ksPerfToks(" " + ksTokens(e[0]).join(" ") + " ").map(m => m.replace(/\s+/g, ""));
+    const avail = scored.filter(x => ksVal(x.e, yi) > 0 && userPerf.every(m => tipPerf(x.e).includes(m)));
+    const b2 = avail.length ? Math.max(...avail.map(x => x.s)) : -Infinity;
+    if (b2 >= best - 3.5 && b2 > 0){ best = b2; group = avail.filter(x => x.s >= b2 - 0.5).map(x => x.e); }
+  }
   // yapay zekâ fiyat incelemesi ilana göre tek bir tip seçtiyse o kullanılır
   const forced = c.ksTip ? ents.filter(e => e[0] === c.ksTip) : [];
   if (forced.length){ group = forced; best = 9; }
@@ -3086,6 +3096,7 @@ function kaskoValue(brand, model, c, R){
   const tips = group.filter(e => ksVal(e, yi) > 0);
   return {v: v * 1000, vFrom: from ? curve[KASKO.y0 - from] * 1000 : null, n: group.length, byPkg: group.length > 2 && !!c.pkg, best, specific: best >= 2.5 && group.length <= 6,
     gearKnown, tip: tips.length === 1 ? tips[0][0] : (group.length === 1 ? group[0][0] : null), from, title: KASKO.title,
+    perfTip: group.every(e => ksPerfToks(" " + ksTokens(e[0]).join(" ") + " ").length > 0),
     group: group.map(e => e[0]), all: ents.filter(e => ksVal(e, yi) > 0).map(e => [e[0], ksVal(e, yi) * 1000]), aiTip: !!forced.length};
 }
 // İlan piyasası / kasko değeri oranı: ucuz ve eski araçlar kasko değerinin üstünde, pahalılar altında el değiştirir.
@@ -3139,7 +3150,7 @@ function analyze(c){
   let ks = kaskoValue(brand, model, c, a => residual(a, depr, cls, brand, model));
   let base = baseOld;
   if (ks){
-    if (!ks.specific && perf > 1){ ks.v *= perf; if (ks.vFrom) ks.vFrom *= perf; }
+    if (!ks.specific && perf > 1 && !ks.perfTip){ ks.v *= perf; if (ks.vFrom) ks.vFrom *= perf; }
     base = Math.max(ks.v * kaskoMarket(ks.v, brand, ks.from ? null : age, micro, model), floorV);
     // içinde bulunulan yıl ucuz araçlarda liste fiyatının altında tutulur, ama bir önceki model yılının piyasasından ucuz olamaz
     if (age === 0 && !ks.from && ks.v < 1e6){ const kp = kaskoValue(brand, model, {...c, year: c.year - 1}, a => residual(a, depr, cls, brand, model));
