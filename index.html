@@ -3110,6 +3110,8 @@ function kaskoValue(brand, model, c, R){
   return {v: v * 1000, vFrom: from ? curve[KASKO.y0 - from] * 1000 : null, n: group.length, byPkg: group.length > 2 && !!c.pkg, best, specific: best >= 2.5 && group.length <= 6,
     gearKnown, tip: tips.length === 1 ? tips[0][0] : (group.length === 1 ? group[0][0] : null), from, title: KASKO.title,
     perfTip: group.every(e => ksPerfToks(" " + ksTokens(e[0]).join(" ") + " ").length > 0),
+    // modelin kendi adı değil ayrı bir performans sürümü (A6 → RS6, 3 Serisi → M3); Ford GT, AMG GT gibi adlar sayılmaz
+    perfVar: group.every(e => ksPerfToks(" " + ksTokens(e[0]).join(" ") + " ").some(m => !ksTokens(model || c.model || "").includes(m.replace(/\s+/g, "")))),
     group: group.map(e => e[0]), all: ents.filter(e => ksVal(e, yi) > 0).map(e => [e[0], ksVal(e, yi) * 1000]), aiTip: !!forced.length};
 }
 // İlan piyasası / kasko değeri oranı: ucuz ve eski araçlar kasko değerinin üstünde, pahalılar altında el değiştirir.
@@ -3164,7 +3166,9 @@ function analyze(c){
   let base = baseOld;
   if (ks){
     if (!ks.specific && perf > 1 && !ks.perfTip){ ks.v *= perf; if (ks.vFrom) ks.vFrom *= perf; }
-    base = Math.max(ks.v * kaskoMarket(ks.v, brand, ks.from ? null : age, micro, model), floorV);
+    // performans sürümleri (RS6, M5, AMG 63…) pahalı araçlardaki "kaskonun altında el değiştirir" indirimini almaz:
+    // 2025 RS6 ilanları (0 km 21,5 M, 6.800 km 25,75 M) kasko değerinin (21,84 M) altında değil
+    base = Math.max(ks.v * Math.max(kaskoMarket(ks.v, brand, ks.from ? null : age, micro, model), ks.perfVar ? 0.98 : 0), floorV);
     // içinde bulunulan yıl ucuz araçlarda liste fiyatının altında tutulur, ama bir önceki model yılının piyasasından ucuz olamaz
     if (age === 0 && !ks.from && ks.v < 1e6){ const kp = kaskoValue(brand, model, {...c, year: c.year - 1}, a => residual(a, depr, cls, brand, model));
       if (kp && !kp.from) base = Math.max(base, kp.v * kaskoMarket(kp.v, brand, 1, micro, model)); }
