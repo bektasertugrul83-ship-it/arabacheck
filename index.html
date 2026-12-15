@@ -1960,6 +1960,7 @@ function parseListing(text){
   const o = {};
   // Marka / seri / model
   const marka = field(L, ["Marka"]), seri = field(L, ["Seri"]), modelF = field(L, ["Model"]);
+  if (/s[ıi]f[ıi]r/i.test(field(L, ["Araç Durumu"]))) o.sifir = true;   // "Yurtdışından İthal Sıfır": düşük km gerçek
   if (marka) o.brand = findBrand(marka) || marka;
   if (seri){ if (modelF && norm(modelF)!==norm(seri)) o.engine = modelF; }
   if (seri || modelF) o.model = pickModel(o.brand, seri, seri ? modelF : null) || (!seri ? pickModel(o.brand, null, modelF) : null) || seri || modelF;
@@ -2086,7 +2087,7 @@ function applyParsed(o){
   if (o.model && o.brand && DB[o.brand]){ const fm = findModel(o.brand, o.model); if (fm) o.model = fm; }
   if (o.model){ $("#model").value = o.model; mark("#model"); done.push("model"); }
   if (o.year && $(`#year option[value="${o.year}"], #year option:not([value])`)){ $("#year").value = o.year; if ($("#year").value===String(o.year)){ mark("#year"); done.push("yıl"); } }
-  if (o.km!=null){ $("#km").value = fmt(o.km); mark("#km"); done.push("km"); }
+  if (o.km!=null){ $("#km").value = fmt(o.km); $("#km").dataset.sifir = o.sifir ? "1" : ""; mark("#km"); done.push("km"); }
   if (o.engine){ $("#engine").value = o.engine; mark("#engine"); done.push("paket"); }
   if (o.price){ $("#price").value = fmt(o.price); mark("#price"); done.push("fiyat"); }
   if (o.fuel){ setSeg("fuel", o.fuel); done.push("yakıt"); }
@@ -3118,6 +3119,7 @@ function kaskoValue(brand, model, c, R){
   const tips = group.filter(e => ksVal(e, yi) > 0);
   return {v: v * 1000, vFrom: from ? curve[KASKO.y0 - from] * 1000 : null, n: group.length, byPkg: group.length > 2 && !!c.pkg, best, specific: best >= 2.5 && group.length <= 6,
     gearKnown, tip: tips.length === 1 ? tips[0][0] : (group.length === 1 ? group[0][0] : null), from, title: KASKO.title,
+    newest: KASKO.y0 - Math.min(...group.map(e => e[1])),
     perfTip: group.every(e => ksPerfToks(" " + ksTokens(e[0]).join(" ") + " ").length > 0),
     // modelin kendi adı değil ayrı bir performans sürümü (A6 → RS6, 3 Serisi → M3); Ford GT, AMG GT gibi adlar sayılmaz
     perfVar: group.every(e => ksPerfToks(" " + ksTokens(e[0]).join(" ") + " ").some(m => !ksTokens(model || c.model || "").includes(m.replace(/\s+/g, "")))),
@@ -3172,6 +3174,12 @@ function analyze(c){
   const baseOld = Math.max(newPrice * residual(age, depr, cls, brand, model), floorV);
   // Kasko değer listesi varsa temel değer ondan gelir (resmî, her ay güncellenen; motor/paket farkını da içerir)
   let ks = kaskoValue(brand, model, c, a => residual(a, depr, cls, brand, model));
+  // "Yurtdışından İthal Sıfır" gibi kullanılmamış araç: model yılı eski olsa da fiilen yenidir; aynı tipin listedeki
+  // en yeni yılının kasko değeri alınır (2022 Ferrari Roma 50 km: 2022 değeri 26,2 M yerine 2024 değeri 31,9 M)
+  if (ks && c.sifir && c.km < 1000 && ks.newest > c.year){
+    const yN = Math.min(ks.newest, NOW_YEAR), kn = kaskoValue(brand, model, {...c, year: yN}, a => residual(a, depr, cls, brand, model));
+    if (kn && !kn.from && kn.v > ks.v){ kn.sifirYear = yN; ks = kn; }
+  }
   let base = baseOld;
   if (ks){
     if (!ks.specific && perf > 1 && !ks.perfTip){ ks.v *= perf; if (ks.vFrom) ks.vFrom *= perf; }
@@ -3259,6 +3267,7 @@ function analyze(c){
     confidence = "Düşük · model veritabanında yok";
   }
   if (perf > 1) adj.unshift(["Performans sürümü", 0]);
+  if (ks && ks.sifirYear) adj.unshift([`Sıfır araç: ${ks.sifirYear} kasko değeri kullanıldı`, 0]);
   const spread = known ? (cls==="p" ? 0.09 : 0.07) : 0.15;
   if (ks && ks.unlisted) confidence = "Orta";
   const market = {min: mid*(1-spread), max: mid*(1+spread), mid, base, baseOld, kasko: ks, adj, confidence, depr, brand, repairs, repairTotal};
@@ -3446,7 +3455,8 @@ $("#car-form").addEventListener("submit", async e => {
     mech: Object.fromEntries($$("[data-mech]").map(el=>[el.dataset.mech, el.value]).filter(([,v])=>v)),
     maint: $("#maint").value, pkg: $("#pkg").value, cc: num($("#cc").value), hp: num($("#hp").value),
     cons: parseFloat(String($("#cons").value).replace(",", ".")) || 0,
-    sunroof: $("#eq-sunroof").checked, acc: $("#eq-acc").checked, camera: $("#eq-cam").checked
+    sunroof: $("#eq-sunroof").checked, acc: $("#eq-acc").checked, camera: $("#eq-cam").checked,
+    sifir: $("#km").dataset.sifir === "1"
   };
   const useAI = !!(sampleFn && aiOn);
   showLoading(useAI);
@@ -3465,6 +3475,7 @@ $("#car-form").addEventListener("submit", async e => {
   setTimeout(()=>{ hideLoading(); render(res); try{ localStorage.setItem("arabacheck:last", JSON.stringify(car)); }catch{} location.hash = "analiz"; }, wait);
 });
 $$("input").forEach(i=>i.addEventListener("input",()=>i.classList.remove("err")));
+$("#km").addEventListener("input", () => { $("#km").dataset.sifir = ""; });
 
 // Elle girilen bilgilerin mantık kontrolü: yazım hatalarını düzeltir, saçma değerlerde analiz yapmaz
 function validateCar(){
@@ -3507,7 +3518,11 @@ function validateCar(){
   const kmTxt = raw("#km"), km = num(kmTxt), age = NOW_YEAR - (+$("#year").value || NOW_YEAR);
   if (/^-/.test(kmTxt)) add("#km", "Kilometre eksi olamaz.");
   else if (km > 1500000) add("#km", "Kilometre çok yüksek görünüyor. Doğru yazdığınızdan emin olun.");
-  else if (km > 0 && km < 1000 && age >= 2) add("#km", `${km} km, ${$("#year").value} model bir araç için çok düşük. 120 bin km için 120000 yazın.`);
+  // ilanda "Sıfır" yazıyorsa ya da kullanıcı aynı değerle ikinci kez basarsa kabul edilir (yurtdışından ithal sıfır, 50 km'lik araç)
+  else if (km > 0 && km < 1000 && age >= 2 && $("#km").dataset.sifir !== "1" && validateCar.lowKm !== kmTxt + "|" + $("#year").value){
+    validateCar.lowKm = kmTxt + "|" + $("#year").value;
+    add("#km", `${km} km, ${$("#year").value} model bir araç için çok düşük. 120 bin km için 120000 yazın. Değer doğruysa (sıfır araç) Analiz et'e tekrar basın.`);
+  }
   // Fiyat (boş bırakılabilir)
   const pr = num(raw("#price"));
   if (raw("#price") && (pr < 20000 || pr > 500000000)) add("#price", pr < 20000 ? "İlan fiyatı çok düşük görünüyor. Fiyatı TL olarak tam yazın (ör. 850000)." : "İlan fiyatı çok yüksek görünüyor. Doğru yazdığınızdan emin olun.");
@@ -4022,7 +4037,7 @@ $("#btn-reset").addEventListener("click", ()=>{
   $("#brand").scrollIntoView({behavior:"smooth", block:"center"});
 });
 function goHome(){ show("home"); if(location.hash) history.replaceState(null,"",location.pathname+location.search); }
-function resetForm(){ readInfo = null; aiPriceCtx = null; $("#car-form").reset(); $("#paste").value=""; $("#pb-msg").textContent=""; $("#pb-open").classList.add("hidden"); setSeg("fuel","Benzin"); setSeg("gear","Manuel"); $("#owners").value="2"; $("#link").value=""; $("#link-hint").className="link-hint"; $("#link-hint").textContent="Linkteki marka, model ve yıl bilgisi otomatik algılanır — kalan bilgileri aşağıdan tamamlayın."; }
+function resetForm(){ readInfo = null; aiPriceCtx = null; $("#km").dataset.sifir = ""; validateCar.lowKm = null; $("#car-form").reset(); $("#paste").value=""; $("#pb-msg").textContent=""; $("#pb-open").classList.add("hidden"); setSeg("fuel","Benzin"); setSeg("gear","Manuel"); $("#owners").value="2"; $("#link").value=""; $("#link-hint").className="link-hint"; $("#link-hint").textContent="Linkteki marka, model ve yıl bilgisi otomatik algılanır — kalan bilgileri aşağıdan tamamlayın."; }
 
 function summaryText(){
   const r=current, c=r.car;
