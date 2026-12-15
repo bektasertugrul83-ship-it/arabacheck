@@ -15,7 +15,8 @@ cp ../gizlilik.html ../kvkk.html ../aktariliyor.html ../kasko.js assets/
 printf '%s' "$EDITION" > assets/edition.txt
 AC_SERVER="${AC_SERVER:-$(cat ../server/url.txt 2>/dev/null || true)}"
 if [ "$EDITION" = "release" ]; then
-  sed -i "s|<!--AC_EDITION-->|<script>window.AC_EDITION=\"release\";window.AC_SERVER=\"$AC_SERVER\"</script>|" assets/index.html
+  AC_VERSION="$(sed -n "s/.*versionName '\\(.*\\)'.*/\\1/p" build.gradle)"
+  sed -i "s|<!--AC_EDITION-->|<script>window.AC_EDITION=\"release\";window.AC_SERVER=\"$AC_SERVER\";window.AC_VERSION=\"$AC_VERSION\"</script>|" assets/index.html
   OUT=../ArabaCheck-Yayin
 else
   OUT=../ArabaCheck

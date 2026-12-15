@@ -459,6 +459,37 @@ html.app .legal{margin:22px auto 10px}
 html.app .ai-row{order:1}
 #ai-dlg{border:0;border-radius:20px;padding:0;margin:auto;inset:0;max-width:min(520px,calc(100vw - 32px));width:100%;box-shadow:var(--shadow);color:var(--ink)}
 #ai-dlg::backdrop{background:rgba(4,10,28,.6)}
+#ab-set{display:none}
+html.app.v-home #ab-set,html.app.v-history #ab-set,html.app.v-compare #ab-set{display:grid;margin-left:auto}
+html.app.v-home #ai-row,html.app.v-home .bub-how,html.app .legal{display:none!important}
+#set-dlg{border:0;padding:0;margin:0;inset:0;width:100%;max-width:100%;height:100%;max-height:100%;background:var(--bg,#F3F5FA);color:var(--ink)}
+#set-dlg[open]{display:flex;flex-direction:column}
+#set-dlg::backdrop{background:rgba(4,10,28,.6)}
+@media (min-width:700px){#set-dlg{margin:auto;max-width:520px;height:auto;max-height:calc(100vh - 48px);border-radius:20px}}
+.set-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 14px 20px;background:#0A1530;color:#fff;flex:none;padding-top:max(14px,env(safe-area-inset-top))}
+.set-head b{font-size:19px}
+.set-head button{width:44px;height:44px;border-radius:50%;color:#fff;font-size:18px}
+.set-body{overflow:auto;padding:6px 16px 28px;flex:1}
+.set-h{margin:20px 4px 8px;font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.set-card{background:var(--w,#fff);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:56px;padding:12px 16px;text-align:left;color:var(--ink);font:inherit;text-decoration:none;background:none;border:0;cursor:pointer}
+.set-row+.set-row{border-top:1px solid var(--line)}
+.set-row span{display:grid;gap:3px;min-width:0}
+.set-row b{font-size:15px;font-weight:700}
+.set-row small{font-size:13px;color:var(--ink3);line-height:1.35}
+.set-row small .on{color:#12A26A;font-weight:700}
+.set-row em{font-style:normal;color:var(--ink3);font-size:20px;flex:none}
+.set-row i{font-style:normal;color:var(--ink3);font-size:14px}
+.set-static{cursor:default}
+.set-det{display:block;padding:0}
+.set-det summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;min-height:56px;list-style:none;cursor:pointer}
+.set-det summary::-webkit-details-marker{display:none}
+.set-det[open] summary em{transform:rotate(90deg)}
+.set-det ol,.set-det p{margin:0 16px 14px;font-size:14px;color:var(--ink2);line-height:1.5}
+.set-det ol{padding-left:20px}
+#set-hist b,#set-cmp b{color:#C8372D}
+#set-hist:disabled,#set-cmp:disabled{opacity:.45;cursor:default}
+.set-legal{margin:18px 4px 0;font-size:12.5px;color:var(--ink3);line-height:1.5;text-align:center}
 .ai-dlg{padding:22px;display:grid;gap:12px}
 .ai-dlg h3{font-size:19px}
 .ai-dlg p{font-size:14px;color:var(--ink2)}
@@ -727,6 +758,7 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
   <div class="ab-logo" id="ab-logo"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M4 15l1.6-4.8A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.2L20 15v3a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-3z" fill="#081530"/><path d="M9 13.2l1.8 1.8L15 10.8" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <h1 class="sora" id="ab-title">Araba<span>Check</span></h1>
   <button class="ab-btn hidden" id="ab-new" aria-label="Yeni analiz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+  <button class="ab-btn" id="ab-set" aria-label="Ayarlar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
   <button class="ab-btn hidden" id="ab-share" aria-label="Paylaş"><svg width="21" height="21" viewBox="0 0 24 24" fill="none"><circle cx="18" cy="5" r="2.5" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="2.5" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="2.5" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4" stroke="currentColor" stroke-width="2"/></svg></button>
 </header>
 <div class="home-seg" id="home-seg">
@@ -1195,6 +1227,35 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
 <dialog id="doc-dlg">
   <div class="doc-head"><b id="doc-title"></b><button type="button" id="doc-close" aria-label="Kapat">✕</button></div>
   <iframe id="doc-frame" title="Belge"></iframe>
+</dialog>
+<dialog id="set-dlg">
+  <div class="set-head"><b class="sora">Ayarlar</b><button type="button" id="set-close" aria-label="Kapat">✕</button></div>
+  <div class="set-body">
+    <div class="set-h">Yapay zekâ</div>
+    <div class="set-card">
+      <button type="button" class="set-row" id="set-ai"><span><b>Yapay zekâ ile okuma</b><small id="set-ai-state"></small></span><em>›</em></button>
+    </div>
+    <div class="set-h">Yardım</div>
+    <div class="set-card">
+      <details class="set-row set-det"><summary><span><b>Baloncuk nasıl çalışır?</b><small>sahibinden uygulamasında ilanı okuma</small></span><em>›</em></summary>
+        <ol><li><b>Baloncuğu başlat</b>'a basın, izinleri onaylayın</li><li>sahibinden'de ilanı açıp <b>baloncuğa dokunun</b> (gerekirse kaydırıp bir daha)</li><li><b>Analiz et</b>'e basın — rapor açılır, baloncuk kapanır</li></ol>
+        <p>Ekran yalnızca baloncuğa dokunduğunuz anda ve cihazınızda yakalanır.</p></details>
+      <details class="set-row set-det"><summary><span><b>Ekran görüntüsüyle analiz</b><small>Galeriden 2–3 görüntü seçme</small></span><em>›</em></summary>
+        <p>İlanın fiyat, bilgiler ve boya/değişen kısımlarının ekran görüntüsünü alın. Ana ekranda <b>Ekran görüntüsü</b>'ne basıp hepsini birlikte seçin; form kendiliğinden dolar, eksik kalanları <b>Araç bilgileri</b> sekmesinden tamamlayabilirsiniz.</p></details>
+    </div>
+    <div class="set-h">Veriler</div>
+    <div class="set-card">
+      <button type="button" class="set-row" id="set-hist"><span><b>Geçmişi temizle</b><small id="set-hist-n"></small></span></button>
+      <button type="button" class="set-row" id="set-cmp"><span><b>Karşılaştırma listesini temizle</b><small id="set-cmp-n"></small></span></button>
+    </div>
+    <div class="set-h">Hakkında</div>
+    <div class="set-card">
+      <a class="set-row" href="gizlilik.html" data-doc="Gizlilik Politikası"><span><b>Gizlilik Politikası</b></span><em>›</em></a>
+      <a class="set-row" href="kvkk.html" data-doc="KVKK Aydınlatma Metni"><span><b>KVKK Aydınlatma Metni</b></span><em>›</em></a>
+      <div class="set-row set-static"><span><b>Sürüm</b></span><i id="set-ver"></i></div>
+    </div>
+    <p class="set-legal">ArabaCheck bağımsız bir uygulamadır; sahibinden.com, arabam.com, Anthropic veya araç markalarıyla bağlantılı değildir ve onlar tarafından onaylanmamıştır. Analizler tahmini bilgi niteliğindedir; profesyonel ekspertizin yerini tutmaz.</p>
+  </div>
 </dialog>
 <dialog id="ai-dlg">
   <form method="dialog" class="ai-dlg">
@@ -4129,11 +4190,27 @@ function syncHomeBar(){
 }
 // Android geri tuşu: önce sayfa içi geri (Araç bilgileri → İlan ekle, açık kart)
 window.acBack = function(){
+  if ($("#doc-dlg").open){ $("#doc-dlg").close(); return true; }
+  if ($("#ai-dlg").open){ $("#ai-dlg").close(); return true; }
+  if ($("#set-dlg").open){ $("#set-dlg").close(); return true; }
   if (!$("#ready").classList.contains("hidden")){ $("#ready").classList.add("hidden"); return true; }
   const h = document.documentElement;
   if (h.classList.contains("v-home") && h.classList.contains("hs-bilgi")){ setHomeTab("ekle"); return true; }
   return false;
 };
+// Ayarlar
+function setRender(){
+  const ai = $("#ai-state"); $("#set-ai-state").innerHTML = ai ? ai.innerHTML : "";
+  const h = histLoad().length, c = cmpList().length;
+  $("#set-hist-n").textContent = h ? `${h} kayıtlı analiz` : "Kayıtlı analiz yok"; $("#set-hist").disabled = !h;
+  $("#set-cmp-n").textContent = c ? `${c} araç listede` : "Liste boş"; $("#set-cmp").disabled = !c;
+  $("#set-ver").textContent = window.AC_VERSION || "—";
+}
+$("#ab-set").addEventListener("click", () => { setRender(); $("#set-dlg").showModal(); });
+$("#set-close").addEventListener("click", () => $("#set-dlg").close());
+$("#set-ai").addEventListener("click", () => { $("#set-dlg").close(); $("#ai-open").click(); });
+$("#set-hist").addEventListener("click", () => { if (confirm("Tüm geçmiş analizler silinsin mi?")){ histSave([]); renderHistory(); setRender(); toast("Geçmiş temizlendi"); } });
+$("#set-cmp").addEventListener("click", () => { if (confirm("Karşılaştırma listesi temizlensin mi?")){ cmpSave([]); if (document.documentElement.classList.contains("v-compare")) renderCompare(); else { updateCmpUI(); $("#tb-badge").textContent = ""; } setRender(); toast("Karşılaştırma temizlendi"); } });
 function updateFilledCount(){
   if (!APP) return;
   const n = ["#brand","#model","#year","#km","#price","#engine","#tramer"].filter(sel => { const el = $(sel); return el && String(el.value).trim() && el.value !== "0"; }).length;
