@@ -1745,10 +1745,21 @@ function pickModel(brand, seri, detail){
   const e = exact(seri); if (e) return e;
   // mobil uygulamada seri ve model birleşik gelebilir: "i Serisi i5", "M Serisi M4" → sondaki kelime
   const st = String(seri || "").trim().split(/\s+/); if (st.length > 1){ const last = st[st.length - 1], sl = exact(last) || ocrModelIn(brand, last); if (sl) return sl; }   // yazı tanıma: "iS" → i5
+  // Audi RS / S modelleri: sahibinden'de "Seri: RS, Model: RS 6" → A6 (kasko listesinde RS6 tipleri A6 altındadır; sürüm motor adından algılanır)
+  const ap = audiPerfModel(brand, (seri || "") + " " + (detail || "")); if (ap && exact(ap)) return ap;
   // BMW M modelleri: "M Serisi" + "M4 Competition" → 4 Serisi (performans sürümü motor adından ayrıca algılanır)
   if (brand === "BMW" && detail){ const bm = norm(detail).match(/^m\s?([1-8])\b/); if (bm && exact(bm[1] + " Serisi")) return bm[1] + " Serisi"; }
   const d = detail ? (exact(t.slice(0, 2).join(" ")) || exact(t[0])) : null; if (d) return d;
   return findModel(brand, seri || detail);
+}
+// "RS 6", "RS6 Avant", "RS Q8", "SQ5", "S3", "RS e-tron GT" → bağlı olduğu Audi modeli
+function audiPerfModel(brand, text){
+  if (brand !== "Audi") return null;
+  const t = norm(text).replace(/[-]/g, " ");
+  let m = t.match(/\brs\s?e\s?tron\s?gt\b/); if (m) return "e-tron GT";
+  m = t.match(/\b(rs|s)\s?q\s?([2-8])\b/); if (m) return "Q" + m[2];
+  m = t.match(/\b(rs|s)\s?([1-8])\b(?![.,]\d)/); if (m) return "A" + m[2];
+  return null;
 }
 function findModel(brand, name){
   if(!brand || !DB[brand]) return null;
@@ -1984,7 +1995,7 @@ function parseListing(text){
   if (o.price && (o.price < 50000 || o.price > 200000000)) delete o.price;
   // Yakıt
   const yk = norm(field(L, ["Yakıt Tipi","Yakıt"]) || "");
-  if (yk){ o.fuel = /lpg/.test(yk) ? "LPG" : /hibrit|hybrid/.test(yk) ? "Hibrit" : /elektrik/.test(yk) ? "Elektrik" : /dizel|diesel/.test(yk) ? "Dizel" : /benzin/.test(yk) ? "Benzin" : undefined; }
+  if (yk){ o.fuel = /lpg/.test(yk) ? "LPG" : /hafif\s*hibrit|mild/.test(yk) ? "Benzin" : /hibrit|hybrid/.test(yk) ? "Hibrit" : /elektrik/.test(yk) ? "Elektrik" : /dizel|diesel/.test(yk) ? "Dizel" : /benzin/.test(yk) ? "Benzin" : undefined; }
   // Vites
   const vt = norm(field(L, ["Vites Tipi","Vites"]) || "");
   if (vt){ o.gear = /yari/.test(vt) ? "Yarı Otomatik" : /otomatik|automatic/.test(vt) ? "Otomatik" : /manuel|duz/.test(vt) ? "Manuel" : undefined; }
@@ -2439,6 +2450,8 @@ const AI_INSTR = `Bunlar Türkiye'deki bir ikinci el araç ilanının (sahibinde
 - Fiyat ve Tramer TL tutarını tam sayı olarak yaz (1.385.000 TL → 1385000).
 - Boya/değişen: araba şemasındaki renkleri ve parça listesini oku. "Lokal boyalı" parçaları lokalBoyaliParcalar'a, "boyalı" olanları boyaliParcalar'a, "değişmiş/değişen" olanları degisenParcalar'a yaz. Bu bölüm hiç görünmüyorsa boyaBolumuGorunuyor=false ve listeler boş.
 - "Ağır Hasar Kayıtlı: Evet" ise agirHasarKayitli="Evet"; "Hayır" ise "Hayır".
+- Yakıt "Benzin (Hafif Hibrit)" veya "mild hybrid" ise yakit="Benzin" (tam hibrit değildir).
+- seri ve paket: ilanın Seri/Model satırlarını birleştirmeden aynen yaz (ör. Seri "RS", Model "RS 6" → seri "RS", paket "RS 6 ..." ).
 - onemliNotlar: alıcının bilmesi gereken kısa notlar (yapılan bakımlar, kusurlar, hasar açıklaması); yoksa boş liste.`;
 async function fileToImageBlock(file){
   // Uzun kenarı 1568 piksele indir, JPEG olarak gönder (daha hızlı ve ucuz; metin okunaklı kalır)
@@ -2995,7 +3008,7 @@ function ksScore(tip, c, userToks){
   const td = (t.match(/\b(\d\.\d)\b/) || [])[1];
   if (disp && td) s += td === disp ? 3 : -2;
   if (c.hp > 40){ const nums = (t.match(/\b\d{2,3}\b/g) || []).map(Number); if (nums.some(n => n >= 50 && Math.abs(n - c.hp) <= Math.max(3, c.hp*0.03))) s += 2; }
-  if (c.fuel){ const f = ksFuel(t), u = c.fuel === "LPG" ? "Benzin" : c.fuel; s += f === u ? 1 : -3; }
+  if (c.fuel){ const f = ksFuel(t), u = c.fuel === "LPG" ? "Benzin" : c.fuel; s += f === u ? 1 : (u === "Hibrit" && f === "Benzin") ? -1 : -3; }
   for (const m of ksPerfToks(t)) if (!userToks.includes(m.replace(/\s+/g, ""))) s -= 1.5;
   const BODY = /\b(hb|hatchback|sw|touring|tourer|estate|kombi|wagon|variant|avant|cabrio|cabriolet|coupe|roadster|spider|van|panelvan|camlivan|gran|grand|long|lwb)\b/g;
   for (const m of t.match(BODY) || []) if (!userToks.includes(m)) s -= 0.6;
@@ -3065,7 +3078,7 @@ function kaskoValue(brand, model, c, R){
     const avail = scored.filter(x => ksVal(x.e, yi) > 0 && userPerf.every(m => tipPerf(x.e).includes(m)));
     const b2 = avail.length ? Math.max(...avail.map(x => x.s)) : -Infinity;
     if (b2 >= best - 3.5 && b2 > 0){ best = b2; group = avail.filter(x => x.s >= b2 - 0.5).map(x => x.e); }
-  }
+  } else if (userPerf.length && yi >= 0 && yi < KASKO.n && group.some(e => ksVal(e, yi) <= 0)) group = group.filter(e => ksVal(e, yi) > 0);
   // yapay zekâ fiyat incelemesi ilana göre tek bir tip seçtiyse o kullanılır
   const forced = c.ksTip ? ents.filter(e => e[0] === c.ksTip) : [];
   if (forced.length){ group = forced; best = 9; }
@@ -3452,7 +3465,14 @@ function validateCar(){
     add("#brand", `"${raw("#brand")}" diye bir marka bulunamadı.` + (sug ? ` Şunu mu demek istediniz: ${sug}` : " Listeden bir marka seçin.")); return P; }
   if ($("#brand").value !== b){ $("#brand").value = b; fillModels(); }
   // Model: markanın modellerinden biri olmalı (BMW "520i", Mercedes "C 200" gibi kodlar seriye çevrilir)
-  const mRaw = raw("#model");
+  let mRaw = raw("#model");
+  // Audi "RS 6", "RS Q8", "S3" → A6, Q8, A3 (sürüm adı motor/paket kutusuna taşınır)
+  const ap = audiPerfModel(b, mRaw + " " + raw("#engine"));
+  if (ap && DB[b].models[ap] && norm(mRaw).replace(/\s/g, "") !== norm(ap).replace(/\s/g, "")){
+    const perfTxt = (mRaw + " " + raw("#engine")).replace(/^\s*(rs|s)\s*$/i, "").trim();
+    const eng = /\b(rs|s)\s?(q\s?)?\d|rs\s?e/i.test(raw("#engine")) ? raw("#engine") : perfTxt.replace(/^(rs|s)\s+(?=(rs|s)\b)/i, "");
+    $("#engine").value = eng; $("#model").value = ap; mRaw = ap;
+  }
   let m = findModel(b, mRaw);
   if (!m){
     const pl = parseLink("https://x.com/" + encodeURIComponent((b + " " + mRaw).replace(/\s+/g, "-")));

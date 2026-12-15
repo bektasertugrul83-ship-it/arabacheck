@@ -26,6 +26,8 @@ export const AI_INSTR = `Bunlar Türkiye'deki bir ikinci el araç ilanının (sa
 - Fiyat ve Tramer TL tutarını tam sayı olarak yaz (1.385.000 TL → 1385000).
 - Boya/değişen: araba şemasındaki renkleri ve parça listesini oku. "Lokal boyalı" parçaları lokalBoyaliParcalar'a, "boyalı" olanları boyaliParcalar'a, "değişmiş/değişen" olanları degisenParcalar'a yaz. Bu bölüm hiç görünmüyorsa boyaBolumuGorunuyor=false ve listeler boş.
 - "Ağır Hasar Kayıtlı: Evet" ise agirHasarKayitli="Evet"; "Hayır" ise "Hayır".
+- Yakıt "Benzin (Hafif Hibrit)" veya "mild hybrid" ise yakit="Benzin" (tam hibrit değildir).
+- seri ve paket: ilanın Seri/Model satırlarını birleştirmeden aynen yaz (ör. Seri "RS", Model "RS 6" → seri "RS", paket "RS 6 ..." ).
 - onemliNotlar: alıcının bilmesi gereken kısa notlar (yapılan bakımlar, kusurlar, hasar açıklaması); yoksa boş liste.`;
 
 // Araç asistanı (sohbet). index.html içindeki CHAT_INSTR ile aynı tutulur.
