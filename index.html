@@ -188,6 +188,8 @@ footer{padding:30px 0 50px;color:var(--ink3);font-size:12.5px;text-align:center}
 .chat-log:empty{display:none}
 .cm{max-width:88%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
 .cm.u{align-self:flex-end;background:var(--n900);color:#fff;border-bottom-right-radius:4px}
+.cm-rep{align-self:flex-start;margin:-4px 0 4px 4px;font-size:12px;color:var(--ink3);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cm-rep button{font-size:12px;color:var(--ink3);padding:4px 8px;border:1px solid var(--line);border-radius:999px;background:none;cursor:pointer}
 .cm.a{align-self:flex-start;background:var(--paper);color:var(--ink);border-bottom-left-radius:4px}
 .cm.a.err{background:var(--bad-bg);color:var(--bad)}
 .cm.wait{color:var(--ink3)}
@@ -494,6 +496,11 @@ html.app.v-home #ai-row,html.app .legal{display:none!important}
 .set-legal{margin:18px 4px 0;font-size:12.5px;color:var(--ink3);line-height:1.5;text-align:center}
 .ai-dlg{padding:22px;display:grid;gap:12px}
 .ai-dlg h3{font-size:19px}
+.ai-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ai-x:focus:not(:focus-visible){outline:none}
+.ai-x{width:40px;height:40px;margin:-8px -8px -8px 0;border-radius:50%;font-size:17px;color:var(--ink2);flex:none}
+.pro-manage{font-size:13px!important;color:var(--ink2)}
+.pro-manage a{color:var(--n700,#1B3A8C);font-weight:700;white-space:nowrap}
 .ai-dlg p{font-size:14px;color:var(--ink2)}
 .ai-dlg small{font-size:12.5px;color:var(--ink3)}
 .ai-consent{height:auto!important;padding:12px 14px!important;align-items:flex-start!important;line-height:1.4}
@@ -1265,12 +1272,13 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
 </dialog>
 <dialog id="ai-dlg">
   <form method="dialog" class="ai-dlg">
-    <h3 class="sora">Yapay zekâ</h3>
+    <div class="ai-top"><h3 class="sora">Yapay zekâ</h3><button type="button" class="ai-x" id="ai-x" aria-label="Kapat">✕</button></div>
     <p>Ekran görüntülerini Claude okur: marka, model, fiyat, km, boya/değişen şeması, Tramer ve satıcının notları. Yazı tanımadan çok daha isabetlidir. Rapor ekranındaki asistana da araçla ilgili soru sorabilirsiniz.</p>
     <label class="check ai-consent"><input type="checkbox" id="ai-on"><span class="box"></span><span>İlan ekran görüntülerinin ve metinlerinin, asistana sorduğum soruların ve araç raporunun işlenmek üzere yurt dışındaki (ABD) Anthropic sunucularına gönderilmesini kabul ediyorum</span></label>
     <div id="pro-box" class="pro-box hidden">
       <p class="pro-bal" id="pro-bal">Kalan okuma hakkı yükleniyor…</p>
       <div class="pro-products" id="pro-products"></div>
+      <p class="pro-manage">İstediğiniz an iptal edebilirsiniz: Google Play → Ödemeler ve abonelikler. <a href="https://play.google.com/store/account/subscriptions?sku=arabacheck_pro&amp;package=com.arabacheck.android" target="_blank" rel="noopener">Aboneliği yönet ↗</a></p>
       <small>Ödemeler Google Play hesabınız üzerinden alınır. Abonelik her ay kendiliğinden yenilenir; Google Play → Ödemeler ve abonelikler bölümünden istediğiniz an iptal edebilirsiniz. Kullanılmayan aylık haklar sonraki aya devretmez; kredi paketi hakları süresizdir. Ayrıntılar: <a href="gizlilik.html" data-doc="Gizlilik Politikası">Gizlilik Politikası</a> · <a href="kvkk.html" data-doc="KVKK Aydınlatma Metni">KVKK</a>. ArabaCheck, Anthropic ile bağlantılı değildir.</small>
     </div>
     <div id="key-box" class="key-box">
@@ -2671,6 +2679,7 @@ $("#ai-open").addEventListener("click", () => {
   if (PRO){ proRender(); proRefresh(); if (!proProducts) ArabaCheckApp.billingProducts(PRO_SUB, Object.keys(PRO_CREDITS).join(",")); }
   $("#ai-dlg").showModal();
 });
+$("#ai-x").addEventListener("click", () => $("#ai-dlg").close());
 $("#ai-save").addEventListener("click", () => {
   if (PRO){ lsSet(AI_ON, $("#ai-on").checked ? "1" : "0"); aiRenderState(); $("#ai-dlg").close(); toast($("#ai-on").checked ? "Yapay zekâ ile okuma açıldı" : "Yapay zekâ ile okuma kapatıldı"); return; }
   const k = $("#ai-key").value.trim();
@@ -2814,7 +2823,10 @@ function chatSuggest(r){
 }
 function chatRender(){
   const log = $("#chat-log");
-  log.innerHTML = chat.msgs.map(m => `<div class="cm ${m.role === "user" ? "u" : "a"}${m.err ? " err" : ""}">${esc(m.content)}</div>`).join("")
+  log.innerHTML = chat.msgs.map((m, i) => `<div class="cm ${m.role === "user" ? "u" : "a"}${m.err ? " err" : ""}">${esc(m.content)}</div>`
+      + (m.role === "assistant" && !m.err ? `<div class="cm-rep">${m.reported ? "Bildirildi, teşekkürler." : m.repOpen
+        ? `Neden? <button type="button" data-rep="${i}" data-why="yanlis">Yanlış bilgi</button><button type="button" data-rep="${i}" data-why="uygunsuz">Uygunsuz</button><button type="button" data-rep="${i}" data-why="diger">Diğer</button>`
+        : `<button type="button" data-rep-open="${i}">⚑ Bildir</button>`}</div>` : "")).join("")
     + (chat.busy ? `<div class="cm a wait"><i></i><i></i><i></i></div>` : "");
   $("#chat-sugs").classList.toggle("hidden", chat.msgs.length > 0);
   $("#chat-send").disabled = chat.busy;
@@ -2858,6 +2870,16 @@ async function chatAsk(q){
     chat.msgs.push({role: "assistant", content: aiErrorText(e).replace("okuması", "cevabı"), err: true});
   } finally { chat.busy = false; chatRender(); }
 }
+// Yapay zekâ cevabını bildirme (Play yapay zekâ içeriği politikası)
+$("#chat-log").addEventListener("click", async e => {
+  const o = e.target.closest("[data-rep-open]");
+  if (o){ const m = chat.msgs[+o.dataset.repOpen]; if (m){ m.repOpen = true; chatRender(); } return; }
+  const b = e.target.closest("[data-rep]"); if (!b) return;
+  const i = +b.dataset.rep, m = chat.msgs[i]; if (!m || m.reported) return;
+  const q = chat.msgs[i - 1] && chat.msgs[i - 1].role === "user" ? chat.msgs[i - 1].content : "";
+  if (PRO){ try { await proApi("/v1/report", {reason: b.dataset.why, answer: m.content, question: q}); } catch(err){ toast("Bildirim gönderilemedi, tekrar deneyin"); return; } }
+  m.reported = true; m.repOpen = false; chatRender(); toast("Bildiriminiz alındı");
+});
 $("#chat-form").addEventListener("submit", e => { e.preventDefault(); chatAsk($("#chat-q").value); });
 $("#chat-q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); chatAsk($("#chat-q").value); } });
 $("#chat-q").addEventListener("input", e => { const t = e.target; t.style.height = "auto"; t.style.height = Math.min(140, t.scrollHeight) + "px"; });

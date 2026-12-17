@@ -296,6 +296,21 @@ async function chat(req: Request, env: Env, u: User) {
   }
 }
 
+// Yapay zekâ cevabını bildirme: kayıt tutulur, kullanıcıya hak düşmez
+const REPORT_REASONS = ["yanlis", "uygunsuz", "diger"];
+async function report(req: Request, env: Env, u: User) {
+  let b: { reason?: unknown; answer?: unknown; question?: unknown };
+  try { b = await req.json(); } catch { return fail(400, "bad_request"); }
+  const reason = typeof b.reason === "string" && REPORT_REASONS.includes(b.reason) ? b.reason : "";
+  const answer = typeof b.answer === "string" ? b.answer.slice(0, 2000) : "";
+  const question = typeof b.question === "string" ? b.question.slice(0, 1000) : null;
+  if (!reason || !answer.trim()) return fail(400, "bad_request");
+  const day = await env.DB.prepare("SELECT COUNT(*) AS n FROM reports WHERE user_id = ? AND ts > ?").bind(u.id, Date.now() - 86400000).first<{ n: number }>();
+  if (day && day.n >= 50) return fail(429, "too_many");
+  await env.DB.prepare("INSERT INTO reports (user_id, ts, reason, answer, question) VALUES (?, ?, ?, ?, ?)").bind(u.id, Date.now(), reason, answer, question).run();
+  return json({ ok: true });
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -303,7 +318,7 @@ export default {
     setApiBase(env.GOOGLE_API_BASE);
     try {
       if (path === "/v1/register" && req.method === "POST") return await register(req, env);
-      if (path === "/v1/balance" || path === "/v1/purchase" || path === "/v1/read" || path === "/v1/chat" || path === "/v1/price") {
+      if (path === "/v1/balance" || path === "/v1/purchase" || path === "/v1/read" || path === "/v1/chat" || path === "/v1/price" || path === "/v1/report") {
         let u = await auth(req, env);
         if (!u) return fail(401, "unauthorized");
         if (path === "/v1/balance" && req.method === "GET") { u = await refreshSub(u, env); return json({ id: u.id, balance: balance(u, env) }); }
@@ -311,6 +326,7 @@ export default {
         if (path === "/v1/read" && req.method === "POST") return await read(req, env, u);
         if (path === "/v1/chat" && req.method === "POST") return await chat(req, env, u);
         if (path === "/v1/price" && req.method === "POST") return await price(req, env, u);
+        if (path === "/v1/report" && req.method === "POST") return await report(req, env, u);
       }
       if (path === "/") return json({ name: "arabacheck", ok: true });
       return fail(404, "not_found");
