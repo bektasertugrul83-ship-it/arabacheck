@@ -18,3 +18,9 @@
 ## 2026-12-15 — Ana ekran sade, ayrıntılar Ayarlar'da (3.17–3.18)
 - Karar: yapay zekâ ayarı, yasal not, Gizlilik/KVKK ve veri temizleme Ayarlar ekranında. Baloncuğun ayrıntılı anlatımı kullanıcı isteğiyle baloncuk kartının altında kalır.
 - Baloncuk metinlerinde ilan uygulamasının adı geçmez (kullanıcı isteği); yalnızca yasal "bağlantılı değildir" notunda geçer.
+
+## 2026-12-18 — Yapay zekâ modeli Opus 5.5 → Haiku 5.5 (3.20)
+- Bağlam: kullanıcı isteği; maliyet.
+- Karar: okuma, fiyat incelemesi ve asistan `claude-haiku-5-5`. Okuma ve fiyat incelemesinde `effort: "medium"`, sohbette `"low"`.
+- Not: Haiku 5.5'te sunucu tarafı yedek model (`fallbacks`) yok; parametre kaldırıldı, ret (`refusal`) hatası istemcide gösteriliyor ve hak iade ediliyor. Ücret ≈ Opus'un 1/40'ı (0,10 $ / 0,50 $ milyon token, 100K altı istem).
+- Doğrulanmadı: gerçek ilan ekran görüntülerinde okuma isabeti (bulut oturumundan API'ye erişim yok).

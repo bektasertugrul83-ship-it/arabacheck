@@ -1284,7 +1284,7 @@ html.app #view-history:not(.hidden){display:block;padding-top:14px}
     <div id="key-box" class="key-box">
     <label for="ai-key" class="ai-lab">Anthropic API anahtarı</label>
     <input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-...">
-    <small>Anahtarı console.anthropic.com → API Keys bölümünden alın. Anahtar yalnızca bu cihazda saklanır; ekran görüntüleri okunmak üzere Anthropic'e gönderilir. Okuma başına maliyet yaklaşık birkaç sent; sonucu her okumadan sonra gösteriyoruz. Ayrıntılar: <a href="gizlilik.html" data-doc="Gizlilik Politikası">Gizlilik Politikası</a> · <a href="kvkk.html" data-doc="KVKK Aydınlatma Metni">KVKK</a>. ArabaCheck, Anthropic ile bağlantılı değildir.</small>
+    <small>Anahtarı console.anthropic.com → API Keys bölümünden alın. Anahtar yalnızca bu cihazda saklanır; ekran görüntüleri okunmak üzere Anthropic'e gönderilir. Okuma başına maliyet bir sentin altındadır; sonucu her okumadan sonra gösteriyoruz. Ayrıntılar: <a href="gizlilik.html" data-doc="Gizlilik Politikası">Gizlilik Politikası</a> · <a href="kvkk.html" data-doc="KVKK Aydınlatma Metni">KVKK</a>. ArabaCheck, Anthropic ile bağlantılı değildir.</small>
     </div>
     <div class="ai-btns">
       <button type="button" class="btn-sec hidden" id="pro-restore">Satın alımları geri yükle</button>
@@ -2496,8 +2496,8 @@ const PRO_ACCT = "arabacheck:acct";
 let proBal = null, proProducts = null;
 const proConsent = () => lsGet(AI_ON) === "1";
 const aiReady = () => PRO ? proConsent() && (!proBal || proBal.total > 0) : !!aiKey() && aiOnPref();
-const AI_MODEL = "claude-opus-5-5";
-const AI_PRICE = {in: 4 / 1e6, out: 20 / 1e6}; // Claude Opus 5.5, $ / token
+const AI_MODEL = "claude-haiku-5-5";
+const AI_PRICE = {in: 0.10 / 1e6, out: 0.50 / 1e6}; // Claude Haiku 5.5 (100K token altı istem), $ / token
 let sdkLoading = null;
 function loadSdk(){
   if (window.Anthropic) return Promise.resolve(window.Anthropic);
@@ -2579,8 +2579,7 @@ async function claudeReadListing({files = [], text = ""}){
   content.push({type: "text", text: AI_INSTR + (text ? "\n\nİLAN METNİ:\n" + text.slice(0, 20000) : "")});
   const res = await client.beta.messages.create({
     model: AI_MODEL, max_tokens: 8000,
-    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",   // güvenlik filtresi yanlışlıkla reddederse başka modelle yeniden dener
-    output_config: {effort: "low", format: {type: "json_schema", schema: AI_SCHEMA}},
+    output_config: {effort: "medium", format: {type: "json_schema", schema: AI_SCHEMA}},
     messages: [{role: "user", content}]
   });
   if (res.stop_reason === "refusal"){ const er = new Error("refusal"); er.code = "refusal"; throw er; }
@@ -2763,8 +2762,7 @@ async function aiPriceReview(car, r){
     const client = await aiClient();
     const res = await client.beta.messages.create({
       model: AI_MODEL, max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-      output_config: {effort: "low", format: {type: "json_schema", schema: PRICE_SCHEMA}},
+      output_config: {effort: "medium", format: {type: "json_schema", schema: PRICE_SCHEMA}},
       messages: [{role: "user", content: PRICE_INSTR + "\n\nVERİ:\n" + data}]
     });
     if (res.stop_reason === "refusal"){ const er = new Error("refusal"); er.code = "refusal"; throw er; }
@@ -2846,7 +2844,6 @@ async function claudeChat(context, msgs){
   const client = await aiClient();
   const res = await client.beta.messages.create({
     model: AI_MODEL, max_tokens: 4000,
-    betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
     output_config: {effort: "low"},
     system: CHAT_INSTR + "\n\nRAPOR:\n" + context,
     messages: msgs

@@ -28,7 +28,7 @@ interface User {
   sub_expiry: number; sub_period: number; sub_used: number; sub_checked: number;
 }
 
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-haiku-5-5";
 const MAX_IMAGES = 6, MAX_IMAGE_B64 = 2_500_000, MAX_TEXT = 20_000;
 const MAX_CONTEXT = 8_000, MAX_TURNS = 21, MAX_MSG = 2_000;   // asistan: rapor özeti, sohbet uzunluğu, mesaj başına karakter
 const DAILY_CAP = 60;              // aboneliğe rağmen günlük üst sınır (kötüye kullanıma karşı)
@@ -204,8 +204,7 @@ async function read(req: Request, env: Env, u: User) {
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 1, timeout: 120_000 });
     const res = await client.beta.messages.create({
       model: MODEL, max_tokens: 8000,
-      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",   // güvenlik filtresi yanlışlıkla reddederse başka modelle yeniden dener
-      output_config: { effort: "low", format: { type: "json_schema", schema: AI_SCHEMA } },
+      output_config: { effort: "medium", format: { type: "json_schema", schema: AI_SCHEMA } },
       messages: [{ role: "user", content }],
     });
     if (res.stop_reason === "refusal") { await refund(); await log(false, 0, 0, "refusal"); return fail(422, "refusal") }
@@ -238,8 +237,7 @@ async function price(req: Request, env: Env, u: User) {
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 1, timeout: 90_000 });
     const res = await client.beta.messages.create({
       model: MODEL, max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-      output_config: { effort: "low", format: { type: "json_schema", schema: PRICE_SCHEMA } },
+      output_config: { effort: "medium", format: { type: "json_schema", schema: PRICE_SCHEMA } },
       messages: [{ role: "user", content: PRICE_INSTR + "\n\nVERİ:\n" + data }],
     });
     if (res.stop_reason === "refusal") { await release(); return fail(422, "refusal") }
@@ -277,7 +275,6 @@ async function chat(req: Request, env: Env, u: User) {
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, baseURL: env.ANTHROPIC_BASE_URL || undefined, maxRetries: 1, timeout: 90_000 });
     const res = await client.beta.messages.create({
       model: MODEL, max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       output_config: { effort: "low" },
       system: CHAT_INSTR + "\n\nRAPOR:\n" + context,
       messages: msgs.map(m => ({ role: m.role as "user" | "assistant", content: m.content! })),
